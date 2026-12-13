@@ -1,0 +1,11 @@
+# Doxyfile.internal: documents the public API and the internals of src/.
+# Run with: doxygen Doxyfile.internal   (output goes to docs-internal/)
+
+PROJECT_NAME           = "C Lexer (internals)"
+OUTPUT_DIRECTORY       = docs-internal
+INPUT                  = include src README.md
+FILE_PATTERNS          = *.h *.c *.md
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+WARN_IF_UNDOCUMENTED   = NO
+SOURCE_BROWSER         = YES
