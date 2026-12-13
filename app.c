@@ -2,14 +2,22 @@
 
 #include <stdio.h>
 
+#define DEFAULT_PATH "source.c"
+
 int main(int argc, char **argv)
 {
-    if (argc < 2) {
-        fprintf(stderr, "usage: %s <file.c>\n", argv[0]);
-        return 1;
+    if (argc != 2) {
+        printf("used the default example file 'source.c'\n"
+               "for a specified path must run > ./build/parser <path>\n");
     }
 
-    Lexer *l = lexer_lex(argv[1]);
+    const char *path = DEFAULT_PATH;
+
+    if (argc == 2) {
+        path = argv[1];
+    }
+
+    Lexer *l = lexer_lex(path);
     if (!l) {
         fprintf(stderr, "Could not open or tokenize %s\n", argv[1]);
         return 1;
