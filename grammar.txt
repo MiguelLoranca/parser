@@ -1,0 +1,4 @@
+this file contains the C grammar in Backus-Naur Form (BNF) that will be used for this parser,
+it is a subset of the C programming language
+
+<program> ::= <function>
