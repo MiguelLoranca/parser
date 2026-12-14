@@ -1,4 +1,34 @@
 this file contains the C grammar in Backus-Naur Form (BNF) that will be used for this parser,
 it is a subset of the C programming language
 
+SOMETHING LIKE THIS WOULD BE NICE IN THE FUTURE
+<program>           ::= <function>
+<function>          ::= (<datatype> | "void") FN_ID "(" <params> ")" "{" <statement> "}"
+<params>            ::= "void" | <params> , <params> | <param>
+<param>             ::= <param_declaration>
+<param_declaration> ::= <datatype> ID
+<declaration>       ::= <datatype> ID "=" value ";"
+<datatype>          ::= "int"
+<statement>         ::= "return" <exp> ";"
+<exp>               ::= INT_LITERAL
+
+ENOUGH RULES JUST TO PARSE
+
+int main(void) { return 0; }
+
+<program>   ::= <function>
+<function>  ::= "int" ID "(" <param> ")" "{" <statement> "}"
+<param>     ::= "void"
+<statement> ::= "return" <exp> ";"
+<exp>       ::= INT_LITERAL
+
+EXAMPLE
 <program> ::= <function>
+<program> ::= "int" ID "(" <param> ")" "{" <statement> "}"
+<program> ::= "int" main "(" <param> ")" "{" <statement> "}"
+<program> ::= "int" main "(" "void" ")" "{" <statement> "}"
+<program> ::= "int" main "(" "void" ")" "{" "return" <exp> ";" "}"
+<program> ::= "int" main "(" "void" ")" "{" "return" INT_LITERAL ";" "}"
+<program> ::= "int" main "(" "void" ")" "{" "return" 0 ";" "}"
+<program> ::= int main(void) { return 0; }
+
