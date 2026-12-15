@@ -11,20 +11,42 @@ Notation { x } = zero or more
 <function>    ::= <return_type> ID "(" <params> ")" <block>
 <return_type> ::= <datatype> | "void"
 <datatype>    ::= "int"
-<params>      ::= "void" | <param> { , <param> }
+<params>      ::= "void" | <param> { "," <param> }
 <param>       ::= <datatype> ID [ "[" "]" ]
 
 <declaration> ::= <datatype> ID [ "=" <expr> ] ";"
                 | <datatype> ID "[" INT_LITERAL "]" ";"
 
 <block>       ::= "{" { <declaration> | <statement> } "}"
-<statement>   ::= <block> | <if> | <for> | <return> | <expr_stmt>
+<statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
 
 <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
+<while>       ::= "while" "(" <expr> ")" <statement>
+<do-while>    ::= "do" <statement> "while" "(" <expr> ")" ";"
 <for_init>    ::= <declaration> | <expr_stmt>
 <expr_stmt>   ::= [ <expr> ] ";"
 <return>      ::= "return" [ <expr> ] ";"
+
+<expr>        ::= <binary> [ <assign_op> <expr> ]
+<binary>      ::= <unary> { <binary_op> <unary> }
+<unary>       ::= "-" <unary> | <primary> [ "++" | "--" ]
+<primary>     ::= INT_LITERAL
+                | "(" <expr> ")"
+                | ID [ "[" <expr> "]" | "(" [ <args> ] ")" ]
+<args>        ::= <expr> { "," <expr> }
+
+<assign_op>   ::= "=" | "+=" | "-="
+<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/"
+
+---------------------------
+perators    |   Precedence
+== !=       |   1
+< > <= >=   |   2
++ -         |   3
+* /         |   4
+
+examples:
 
 <expr>        ::= <binary> [ <assign_op> <expr> ]
     binary expression, optionally followed by an assignment.
@@ -55,15 +77,3 @@ Notation { x } = zero or more
     nums[i + 1]
     reset()
     max(a, b * 2)
-
-<args>        ::= <expr> { "," <expr> }
-
-<assign_op>   ::= "=" | "+=" | "-="
-<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/"
-
----------------------------
-perators    |   Precedence
-== !=       |   1
-< > <= >=   |   2
-+ -         |   3
-* /         |   4
