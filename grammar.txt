@@ -1,5 +1,10 @@
-this file contains the C grammar in Extended Backus-Naur Form (EBNF) that will be used for this parser,
-it is a subset of the C programming language
+=======================================================================
+C-subset grammar (EBNF)
+Notation { x } = zero or more
+         [ x ] = optional
+         |     = or
+=======================================================================
+
 
 <program>     ::= { <function> | <declaration> }
 
@@ -10,21 +15,10 @@ it is a subset of the C programming language
 <param>       ::= <datatype> ID [ "[" "]" ]
 
 <declaration> ::= <datatype> ID [ "=" <expr> ] ";"
-                | <datatype ID "[" INT_LITERAL "]" ";"
+                | <datatype> ID "[" INT_LITERAL "]" ";"
 
 <block>       ::= "{" { <declaration> | <statement> } "}"
 <statement>   ::= <block> | <if> | <for> | <return> | <expr_stmt>
-
-<expr>        ::= <binary> [ <assign_op> <expr> ]
-<binary>      ::= <unary> { <binary_op> <unary> }
-<unary>       ::= "-" <unary> | <primary> [ "++" | "--" ]
-<primary>     ::= INT_LITERAL
-                | "(" <expr> ")"
-                | ID [ "[" <expr> "]" | "(" [ <args> ] ")" ]
-<args>        ::= <expr> { "," <expr> }
-
-<assign_op>   ::= "=" | "+=" | "-="
-<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/"
 
 <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
@@ -32,3 +26,44 @@ it is a subset of the C programming language
 <expr_stmt>   ::= [ <expr> ] ";"
 <return>      ::= "return" [ <expr> ] ";"
 
+<expr>        ::= <binary> [ <assign_op> <expr> ]
+    binary expression, optionally followed by an assignment.
+    x + 1
+    x = 5
+    a = b = 0
+    a[i] += s * 2
+
+<binary>      ::= <unary> { <binary_op> <unary> }
+    one operand, followed by any number of "operator, operand" pairs.
+    x
+    a + b
+    i < n
+
+<unary>       ::= "-" <unary> | <primary> [ "++" | "--" ]
+    either a minus in front of another unary, or a primary with an optional ++ or -- after it.
+    -5
+    -(a + b)
+    i++
+
+<primary>     ::= INT_LITERAL
+                | "(" <expr> ")"
+                | ID [ "[" <expr> "]" | "(" [ <args> ] ")" ]
+    the smallest units. There are three options.
+    24
+    (a + b)
+    total
+    nums[i + 1]
+    reset()
+    max(a, b * 2)
+
+<args>        ::= <expr> { "," <expr> }
+
+<assign_op>   ::= "=" | "+=" | "-="
+<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/"
+
+---------------------------
+perators    |   Precedence
+== !=       |   1
+< > <= >=   |   2
++ -         |   3
+* /         |   4
