@@ -53,7 +53,7 @@ ASTNode *ASTNode_parse_return(ASTNode *cur);
 ASTNode *ASTNode_parse_expr(ASTNode *cur);
 // all the rules
 
-void ASTNode_print(ASTNode *const *elem)
+static void ASTNode_print(ASTNode *const *elem)
 {
     const ASTNode *node = *elem;
     printf("%d ", node->kind);
