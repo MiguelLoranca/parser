@@ -1,5 +1,7 @@
 #include <lexer/lexer.h>
 
+#include "ast/ast.h"
+
 #include <lexer/token_arr.h>
 #include <stdio.h>
 #include <stdlib.h>

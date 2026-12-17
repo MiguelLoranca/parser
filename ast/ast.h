@@ -3,25 +3,42 @@
 
 #include "genccontainer_vector.h"
 
+typedef enum {
+    NODE_MUL,
+    NODE_NEG,
+    NODE_INTEGER,
+    NODE_PLUS,
+    NODE_ID
+} NodeKind;
+
 typedef struct ASTNode ASTNode;
 
+VEC_DEFINE(ASTNode *, ASTNodeVec)
+
+typedef struct {
+    // ASTNodeVec children;
+    ASTNode *lhs;
+    ASTNode *rhs;
+} Multiplication;
+
+typedef struct {
+    ASTNode *lhs;
+    ASTNode *rhs;
+} Negative;
+
+typedef struct {
+    ASTNode *lhs;
+    ASTNode *rhs;
+} Addition;
+
 struct ASTNode {
+    NodeKind kind;
     union {
-        char *assign_operator;
-        int datatype;
-
-        int primary;
-        struct {
-            int lhs;
-            char op[2];
-        } unary;
-        struct {
-            int lhs;
-            char asign_op[2];
-        } expr;
-
-        int return_val;
-
+        Multiplication mul;
+        Negative neg;
+        int num;
+        Addition add;
+        char *id;
     } data;
 };
 

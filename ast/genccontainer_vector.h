@@ -1,5 +1,5 @@
 /*
- * vector.h - generic dynamic array (vector) for C, built with macros.
+ * genccontainer_vector.h - generic dynamic array (vector) for C, built with macros.
  *
  * Quick Usage:
  *     VEC_DEFINE(int, IntVec)     (no trailing semicolon)
@@ -291,7 +291,7 @@
                                                                                  \
     /* Calls print_value on each element, in index order. */                     \
     static inline void Name##_print(const Name *v,                               \
-                                    void (*print_value)(const T *))              \
+                                    void (*print_value)(T const *))              \
     {                                                                            \
         for (size_t i = 0; i < v->len; ++i) {                                    \
             print_value(&v->data[i]);                                            \
