@@ -6,6 +6,7 @@
 
 #include "genccontainer_vector.h"
 #include "../lexer/include/lexer/token.h"
+#include "../lexer/include/lexer/token_arr.h"
 
 #include <stdio.h>
 
@@ -97,7 +98,7 @@ struct ASTNode {
  */
 ASTNode *ASTNode_init(const Token t);
 
-void ASTNode_deinit(ASTNode **a);
+void ASTNode_deinit(ASTNode **node);
 
 ASTNode *ASTNode_parse_return();
 
@@ -123,5 +124,8 @@ typedef struct {
     ASTNode *root;
     Arena ast_arena;
 } AST;
+
+AST *ast_parse(TokenArr *tokens);
+void ast_deinit(AST **ast);
 
 #endif
