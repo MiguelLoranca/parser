@@ -1,6 +1,9 @@
 #ifndef AST_H
 #define AST_H
 
+#define ARENA_IMPLEMENTATION
+#include "arena.h"
+
 #include "genccontainer_vector.h"
 #include "../lexer/include/lexer/token.h"
 
@@ -115,5 +118,10 @@ ASTNode *ASTNode_parse_expr();
 //     const ASTNode *node = *elem;
 //     printf("%d ", node->kind);
 // }
+
+typedef struct {
+    ASTNode *root;
+    Arena ast_arena;
+} AST;
 
 #endif
