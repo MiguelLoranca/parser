@@ -84,33 +84,6 @@ struct ASTNode {
 // a example first just with a return 0;
 // then int main(void) return 0;
 //
-// typedef struct {
-//     // ASTNodeVec children;
-//     ASTNode *lhs;
-//     ASTNode *rhs;
-// } Multiplication;
-//
-// typedef struct {
-//     ASTNode *lhs;
-//     ASTNode *rhs;
-// } Negative;
-//
-// typedef struct {
-//     ASTNode *lhs;
-//     ASTNode *rhs;
-// } Addition;
-//
-// struct ASTNode {
-//     NodeKind kind;
-//     union {
-//         Multiplication mul;
-//         Negative neg;
-//         int primary;
-//         Addition add;
-//         char *id;
-//     } data;
-// };
-//
 // ASTNode *ASTNode_parse_primary(ASTNode *cur);
 // ASTNode *ASTNode_parse_return(ASTNode *cur);
 // ASTNode *ASTNode_parse_expr(ASTNode *cur);
