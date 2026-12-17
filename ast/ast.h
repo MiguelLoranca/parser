@@ -17,6 +17,10 @@ typedef struct ASTNode ASTNode;
 
 // VEC_DEFINE(ASTNode *, ASTNodeVec)
 
+// TODO: this is fine but it's easier to do
+// a example first just with a return 0;
+// then int main(void) return 0;
+
 typedef struct {
     // ASTNodeVec children;
     ASTNode *lhs;
