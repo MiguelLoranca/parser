@@ -95,4 +95,4 @@ void arena_free(Arena *a);
          NULL :                                                                \
          (T *)arena_alloc_aligned((a), (size_t)(n) * sizeof(T), alignof(T)))
 
-#endif /* GENCCONTAINERS_ARENA_H */ endif
+#endif /* GENCCONTAINERS_ARENA_H */

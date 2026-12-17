@@ -16,6 +16,7 @@ int Parser_init(Parser *p, const char *src_path)
     p->lexer = l;
     p->tokens = lexer_tokens(l);
     p->tok_pos = 0;
+
     // must be initialized by the AST
     p->a = NULL;
 

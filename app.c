@@ -15,9 +15,11 @@ int main(int argc, char **argv)
     int status = 0;
 
     Parser p;
-    if ((status = Parser_init(&p, src_path)) == 0) {
+    if ((status = Parser_init(&p, src_path)) != 0) {
         return 1;
     }
+
+    token_arr_println(lexer_tokens(p.lexer));
 
     Parser_deinit(&p);
 
