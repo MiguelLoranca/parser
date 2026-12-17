@@ -1,7 +1,6 @@
 #ifndef AST_H
 #define AST_H
 
-#define ARENA_IMPLEMENTATION
 #include "arena.h"
 
 #include "genccontainer_vector.h"
@@ -35,13 +34,13 @@ typedef enum {
 typedef enum {
     ASSOP_ASSIGN,
     ASSOP_ADD_ASSIGN,
-    ASSOP_SUB_ASSIGN
+    ASSOP_SUB_ASSIGN,
 } AssignOp;
 
 typedef enum {
     UNAOP_MINUS,
-    UNAOP_INCREMENT,
-    UNAOP_DECREMENT
+    UNAOP_POST_INC,
+    UNAOP_POST_DEC,
 } UnaryOp;
 
 typedef struct ASTNode ASTNode;
@@ -86,30 +85,6 @@ struct ASTNode {
     } data;
 };
 
-// ================================================================
-//                          helpers
-// ================================================================
-
-/*
- * Initialices a ASTNode object, sets the fields:
- * kind, line, col off of the token.
- * data is zero initialized and munt be
- * initialized accordingly to each parse function
- */
-ASTNode *ASTNode_init(const Token t);
-
-void ASTNode_deinit(ASTNode **node);
-
-ASTNode *ASTNode_parse_return();
-
-ASTNode *ASTNode_parse_expr();
-ASTNode *ASTNode_parse_binary();
-ASTNode *ASTNode_parse_unary();
-ASTNode *ASTNode_parse_primary();
-
-ASTNode *ASTNode_parse_assign_op();
-ASTNode *ASTNode_parse_expr();
-
 // TODO: this is fine but it's easier to do
 // a example first just with a return 0;
 // then int main(void) return 0;
@@ -127,5 +102,15 @@ typedef struct {
 
 AST *ast_parse(TokenArr *tokens);
 void ast_deinit(AST **ast);
+
+// might have to move this to another file
+typedef struct {
+    TokenArr *tokens;
+    size_t tok_pos;
+
+    // pointer to the same arena as the AST.
+    // Points to ast->arena
+    Arena *a;
+} Parser;
 
 #endif
