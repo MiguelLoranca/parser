@@ -1,6 +1,6 @@
 #include <lexer/lexer.h>
 
-#include "ast/ast.h"
+#include "../parser/parser/parser.h"
 
 #include <lexer/token_arr.h>
 #include <stdio.h>
@@ -12,20 +12,14 @@ int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
 
-    Lexer *l = lexer_lex(src_path);
-    if (!l) {
-        fprintf(stderr, "Could not open or tokenize %s\n", src_path);
+    int status = 0;
+
+    Parser p;
+    if ((status = Parser_init(&p, src_path)) == 0) {
         return 1;
     }
 
-    TokenArrStatus status = TOKENARR_OK;
-    if ((status = token_arr_println(lexer_tokens(l))) != TOKENARR_OK) {
-        fprintf(stderr, "Error status: %d\n", status);
-    }
-
-    lexer_deinit(&l);
-
-    return status == TOKENARR_OK ? 0 : 1;
+    return 0;
 }
 
 static const char *resolve_path(const int argc, char **argv)

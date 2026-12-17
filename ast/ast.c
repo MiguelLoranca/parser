@@ -1,7 +1,8 @@
 #include "ast.h"
 #include "../parser/parser.h"
 
-#define ARENA_IMPLEMNTATION
+#define ARENA_IMPLEMENTATION
+#include "../utils/arena.h"
 
 // ================================================================
 //                          helpers
@@ -24,5 +25,17 @@ static ASTNode *ASTNode_parse_primary(Parser *p);
 
 static AssignOp *ASTNode_parse_assign_op(Parser *p);
 
-AST *ast_parse(TokenArr *tokens);
-void ast_deinit(AST **ast);
+// function must set p->a with the address of the ast arena
+AST *ast_parse(Parser *p);
+
+void ast_deinit(AST **ast)
+{
+    if (!ast || !*ast) {
+        return;
+    }
+
+    arena_free(&(*ast)->ast_arena);
+    free(*ast);
+
+    *ast = NULL;
+}
