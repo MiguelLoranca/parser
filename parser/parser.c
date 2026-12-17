@@ -1,12 +1,9 @@
 #include "parser.h"
-#include "../lexer/include/lexer/token_arr.h"
 #include "../lexer/include/lexer/lexer.h"
 
 #include <stdio.h>
 #include <stdbool.h>
 #include <stddef.h>
-
-#include "../utils/arena.h"
 
 int Parser_init(Parser *p, const char *src_path)
 {
@@ -16,19 +13,17 @@ int Parser_init(Parser *p, const char *src_path)
         return 1;
     }
 
-    TokenArrStatus status = TOKENARR_OK;
-    if ((status = token_arr_println(lexer_tokens(l))) != TOKENARR_OK) {
-        fprintf(stderr, "Error status: %d\n", status);
-        return 1;
-    }
-
+    p->lexer = l;
     p->tokens = lexer_tokens(l);
-    p->tok_pos = (size_t)0;
-
-    // initialized by the AST_init function
+    p->tok_pos = 0;
+    // must be initialized by the AST
     p->a = NULL;
 
-    lexer_deinit(&l);
-
     return 0;
+}
+
+void Parser_deinit(Parser *p)
+{
+    lexer_deinit(&p->lexer);
+    p->tokens = NULL;
 }

@@ -19,6 +19,8 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    Parser_deinit(&p);
+
     return 0;
 }
 
