@@ -2,6 +2,7 @@
 #define AST_H
 
 #include "genccontainer_vector.h"
+#include "../lexer/include/lexer/token.h"
 
 #include <stdio.h>
 
@@ -41,6 +42,9 @@ typedef enum {
 
 typedef struct ASTNode ASTNode;
 
+// might need this for future more complex structs
+// VEC_DEFINE(ASTNode *, ASTNodeVec)
+
 typedef struct {
     UnaryOp op;
     ASTNode *operand;
@@ -78,16 +82,33 @@ struct ASTNode {
     } data;
 };
 
-// VEC_DEFINE(ASTNode *, ASTNodeVec)
-//
+// ================================================================
+//                          helpers
+// ================================================================
+
+/*
+ * Initialices a ASTNode object, sets the fields:
+ * kind, line, col off of the token.
+ * data is zero initialized and munt be
+ * initialized accordingly to each parse function
+ */
+ASTNode *ASTNode_init(const Token t);
+
+void ASTNode_deinit(ASTNode **a);
+
+ASTNode *ASTNode_parse_return();
+
+ASTNode *ASTNode_parse_expr();
+ASTNode *ASTNode_parse_binary();
+ASTNode *ASTNode_parse_unary();
+ASTNode *ASTNode_parse_primary();
+
+ASTNode *ASTNode_parse_assign_op();
+ASTNode *ASTNode_parse_expr();
+
 // TODO: this is fine but it's easier to do
 // a example first just with a return 0;
 // then int main(void) return 0;
-//
-// ASTNode *ASTNode_parse_primary(ASTNode *cur);
-// ASTNode *ASTNode_parse_return(ASTNode *cur);
-// ASTNode *ASTNode_parse_expr(ASTNode *cur);
-// // all the rules
 //
 // static void ASTNode_print(ASTNode *const *elem)
 // {
