@@ -3,6 +3,8 @@
 
 #include "genccontainer_vector.h"
 
+#include <stdio.h>
+
 typedef enum {
     NODE_MUL,
     NODE_NEG,
@@ -41,5 +43,11 @@ struct ASTNode {
         char *id;
     } data;
 };
+
+static void ASTNode_print(ASTNode *const *elem)
+{
+    const ASTNode *node = *elem;
+    printf("%d ", node->kind);
+}
 
 #endif
