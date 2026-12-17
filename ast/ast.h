@@ -15,7 +15,7 @@ typedef enum {
 
 typedef struct ASTNode ASTNode;
 
-VEC_DEFINE(ASTNode *, ASTNodeVec)
+// VEC_DEFINE(ASTNode *, ASTNodeVec)
 
 typedef struct {
     // ASTNodeVec children;
@@ -38,13 +38,18 @@ struct ASTNode {
     union {
         Multiplication mul;
         Negative neg;
-        int num;
+        int primary;
         Addition add;
         char *id;
     } data;
 };
 
-static void ASTNode_print(ASTNode *const *elem)
+ASTNode *ASTNode_parse_primary(ASTNode *cur);
+ASTNode *ASTNode_parse_return(ASTNode *cur);
+ASTNode *ASTNode_parse_expr(ASTNode *cur);
+// all the rules
+
+void ASTNode_print(ASTNode *const *elem)
 {
     const ASTNode *node = *elem;
     printf("%d ", node->kind);
