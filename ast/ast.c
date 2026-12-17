@@ -1,4 +1,5 @@
 #include "ast.h"
+#include "../parser/parser.h"
 
 #define ARENA_IMPLEMNTATION
 
@@ -14,14 +15,14 @@
  */
 static ASTNode *ASTNode_init(Parser *p);
 
-static ASTNode *ASTNode_parse_return();
+static ASTNode *ASTNode_parse_return(Parser *p);
 
-static ASTNode *ASTNode_parse_expr();
-static ASTNode *ASTNode_parse_binary();
-static ASTNode *ASTNode_parse_unary();
-static ASTNode *ASTNode_parse_primary();
+static ASTNode *ASTNode_parse_expr(Parser *p);
+static ASTNode *ASTNode_parse_binary(Parser *p);
+static ASTNode *ASTNode_parse_unary(Parser *p);
+static ASTNode *ASTNode_parse_primary(Parser *p);
 
-static AssignOp *ASTNode_parse_assign_op();
+static AssignOp *ASTNode_parse_assign_op(Parser *p);
 
 AST *ast_parse(TokenArr *tokens);
 void ast_deinit(AST **ast);
