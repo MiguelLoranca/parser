@@ -23,7 +23,7 @@ static ASTNode *ASTNode_parse_binary(Parser *p);
 static ASTNode *ASTNode_parse_unary(Parser *p);
 static ASTNode *ASTNode_parse_primary(Parser *p);
 
-static AssignOp *ASTNode_parse_assign_op(Parser *p);
+static AssignOp ASTNode_parse_assign_op(Parser *p);
 
 // function must set p->a with the address of the ast arena
 AST *ast_parse(Parser *p);
