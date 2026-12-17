@@ -1,19 +1,38 @@
-CC      = cc
-CFLAGS  = -std=c11 -Wall -Wextra
-LEXER   = lexer
-BUILD   = build
-TARGET  = $(BUILD)/parser
+CC       = cc
+CFLAGS   = -std=c11 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined
+CPPFLAGS = -I$(LEXER)/include -MMD -MP
+LDFLAGS  = -fsanitize=address,undefined
 
-$(TARGET): app.c $(LEXER)/build/liblexer.a | $(BUILD)
-	$(CC) $(CFLAGS) -I$(LEXER)/include app.c $(LEXER)/build/liblexer.a -o $@
+LEXER    = lexer
+BUILD    = build
+OBJDIR   = $(BUILD)/obj
+TARGET   = $(BUILD)/parser
+LEXERLIB = $(LEXER)/build/liblexer.a
 
-$(LEXER)/build/liblexer.a:
+SRCS = app.c ast/ast.c parser/parser.c utils/arena.c
+OBJS = $(SRCS:%.c=$(OBJDIR)/%.o)
+DEPS = $(OBJS:.o=.d)
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS) $(LEXERLIB)
+	$(CC) $(LDFLAGS) $(OBJS) $(LEXERLIB) -o $@
+
+$(OBJDIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(LEXERLIB): FORCE
 	$(MAKE) -C $(LEXER)
 
-$(BUILD):
-	mkdir -p $(BUILD)
+FORCE:
+
+run: $(TARGET)
+	./$(TARGET)
 
 clean:
-	rm -f $(TARGET)
+	rm -rf $(BUILD)
 
-.PHONY: clean
+-include $(DEPS)
+
+.PHONY: all run clean FORCE

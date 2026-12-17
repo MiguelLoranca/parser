@@ -6,7 +6,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define ARENA_IMPLEMENTATION
 #include "../utils/arena.h"
 
 int Parser_init(Parser *p, const char *src_path)

@@ -1,7 +1,6 @@
 #include "ast.h"
 #include "../parser/parser.h"
 
-#define ARENA_IMPLEMENTATION
 #include "../utils/arena.h"
 
 // ================================================================
