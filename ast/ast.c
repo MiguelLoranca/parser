@@ -14,6 +14,7 @@
  * data is zero initialized and munt be
  * initialized accordingly to each parse function
  */
+// TODO: Parser *p might have to be const
 static ASTNode *ASTNode_init(Parser *p);
 
 static ASTNode *ASTNode_parse_return(Parser *p);
