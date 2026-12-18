@@ -1,11 +1,12 @@
 #ifndef AST_H
 #define AST_H
 
-#include "arena.h"
+#include "../utils/arena.h"
 
 #include "genccontainer_vector.h"
 #include "../lexer/include/lexer/token.h"
 #include "../lexer/include/lexer/token_arr.h"
+#include "../parser/parser.h"
 
 #include <stdio.h>
 
@@ -100,17 +101,7 @@ typedef struct {
     Arena ast_arena;
 } AST;
 
-AST *ast_parse(TokenArr *tokens);
+AST *ast_parse(Parser *p);
 void ast_deinit(AST **ast);
-
-// might have to move this to another file
-typedef struct {
-    TokenArr *tokens;
-    size_t tok_pos;
-
-    // pointer to the same arena as the AST.
-    // Points to ast->arena
-    Arena *a;
-} Parser;
 
 #endif
