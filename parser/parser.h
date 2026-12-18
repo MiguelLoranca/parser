@@ -21,6 +21,7 @@ typedef struct {
 int Parser_init(Parser *p, const char *src_path);
 void Parser_deinit(Parser *p);
 
+// current token
 const Token *Parser_peek(const Parser *p);
 
 // n tokens ahead (0 = current)
