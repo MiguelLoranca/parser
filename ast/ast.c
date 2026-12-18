@@ -82,23 +82,6 @@ static AssignOp ASTNode_parse_assign_op(Parser *p)
     default:
         return 0;
     }
-    //
-    // ASTNode *new_node = arena_new(p->a, ASTNode);
-    // if (!new_node) {
-    //     return NULL;
-    // }
-    //
-    // new_node->col = t->col;
-    // new_node->line = t->line;
-    //
-    // // NODE_INT,
-    // // NODE_ID,
-    // // NODE_UNARY,
-    // // NODE_BINARY,
-    // // NODE_ASSIGN,
-    // // NODE_RET,
-    // new_node->kind = NODE_ASSIGN;
-    // new_node->data = { 0 };
 }
 
 // function must set p->a with the address of the ast arena
