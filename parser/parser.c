@@ -58,11 +58,7 @@ const Token *Parser_advance(Parser *p)
 bool Parser_check(const Parser *p, TokenType type)
 {
     const Token *t = Parser_peek(p);
-    if (!t) {
-        return false;
-    }
-
-    return t->type == type;
+    return t && t->type == type;
 }
 
 bool Parser_match(Parser *p, TokenType kind)

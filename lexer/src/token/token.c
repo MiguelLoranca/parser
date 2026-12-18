@@ -116,6 +116,10 @@ const char *token_type_to_str(TokenType type)
 
 void token_println(const Token *t)
 {
+    if (!t) {
+        printf("NULL token\n");
+    }
+
     printf("[ %d:%d ]    %s(%s)\n", t->line, t->col, token_type_to_str(t->type),
            t->lexeme);
 }
