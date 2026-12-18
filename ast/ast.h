@@ -30,12 +30,14 @@ typedef enum {
     BINOP_MINUS,
     BINOP_STAR,
     BINOP_SLASH,
+    BINOP_INVALID,
 } BinaryOp;
 
 typedef enum {
     ASSOP_ASSIGN,
     ASSOP_ADD_ASSIGN,
     ASSOP_SUB_ASSIGN,
+    ASSOP_INVALID,
 } AssignOp;
 
 typedef enum {
