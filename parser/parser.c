@@ -25,6 +25,12 @@ int Parser_init(Parser *p, const char *src_path)
 
 void Parser_deinit(Parser *p)
 {
+    if (!p) {
+        return;
+    }
+
     lexer_deinit(&p->lexer);
     p->tokens = NULL;
+    p->tok_pos = 0;
+    p->a = NULL;
 }
