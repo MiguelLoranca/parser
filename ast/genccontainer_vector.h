@@ -298,4 +298,4 @@
         }                                                                        \
     }
 
-#endif
+#endif /* GENCONTAINERS_VECTOR_H */

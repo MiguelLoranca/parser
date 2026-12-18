@@ -54,4 +54,4 @@ void *xcalloc(const size_t nmemb, const size_t size);
  */
 void *xrealloc(void *src, const size_t size);
 
-#endif
+#endif /* ALLOC_H*/
