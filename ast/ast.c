@@ -35,12 +35,12 @@ static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
     return node;
 }
 
-static bool _node_is_left_value(const ASTNode *n)
+static bool is_node_left_val(const ASTNode *n)
 {
     return n->kind == NODE_ID || n->kind == NODE_INDEX;
 }
 
-static bool _assign_op_from_token(const TokenType type, AssignOp *op)
+static bool assop_from_token(const TokenType type, AssignOp *op)
 {
     switch (type) {
     case TOK_ASSIGN:
@@ -60,8 +60,83 @@ static bool _assign_op_from_token(const TokenType type, AssignOp *op)
     }
 }
 
-static bool _binary_op_precedence_table(const TokenType type, BinaryOp *op,
-                                        int *prec)
+static ASTNode *ASTNode_parse_return(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *kw = Parser_expect(p, TOK_KW_RETURN);
+    if (!kw) {
+        return NULL;
+    }
+
+    ASTNode *expr = NULL;
+    if (!Parser_check(p, TOK_SEMICOLON)) {
+        expr = ASTNode_parse_expr(p);
+        if (!expr) {
+            return NULL;
+        }
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_RET, kw);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.ret.expr = expr;
+
+    return node;
+}
+
+static ASTNode *ASTNode_parse_expr(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    ASTNode *lhs = ASTNode_parse_binary(p);
+    if (!lhs) {
+        return NULL;
+    }
+
+    const Token *t = Parser_peek(p);
+    AssignOp op = { 0 };
+
+    if (!t || !assop_from_token(t->type, &op)) {
+        return lhs;
+    }
+
+    if (!is_node_left_val(lhs)) {
+        fprintf(stderr, "%d: %d: left side of assignment is not assignable\n",
+                lhs->line, lhs->col);
+        return NULL;
+    }
+    Parser_advance(p);
+
+    ASTNode *rhs = ASTNode_parse_expr(p);
+    if (!rhs) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_ASSIGN, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.assign.target = lhs;
+    node->data.assign.value = rhs;
+    node->data.assign.op = op;
+
+    return node;
+}
+
+static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
+                                      int *prec)
 {
     switch (type) {
     case TOK_EQ:
@@ -119,81 +194,6 @@ static bool _binary_op_precedence_table(const TokenType type, BinaryOp *op,
     }
 }
 
-static ASTNode *ASTNode_parse_return(Parser *p)
-{
-    if (!p) {
-        return NULL;
-    }
-
-    const Token *kw = Parser_expect(p, TOK_KW_RETURN);
-    if (!kw) {
-        return NULL;
-    }
-
-    ASTNode *expr = NULL;
-    if (!Parser_check(p, TOK_SEMICOLON)) {
-        expr = ASTNode_parse_expr(p);
-        if (!expr) {
-            return NULL;
-        }
-    }
-
-    if (!Parser_expect(p, TOK_SEMICOLON)) {
-        return NULL;
-    }
-
-    ASTNode *node = ASTNode_new(p, NODE_RET, kw);
-    if (!node) {
-        return NULL;
-    }
-
-    node->data.ret.expr = expr;
-
-    return node;
-}
-
-static ASTNode *ASTNode_parse_expr(Parser *p)
-{
-    if (!p) {
-        return NULL;
-    }
-
-    ASTNode *lhs = ASTNode_parse_binary(p);
-    if (!lhs) {
-        return NULL;
-    }
-
-    const Token *t = Parser_peek(p);
-    AssignOp op = { 0 };
-
-    if (!t || !_assign_op_from_token(t->type, &op)) {
-        return lhs;
-    }
-
-    if (!_node_is_left_value(lhs)) {
-        fprintf(stderr, "%d: %d: left side of assignment is not assignable\n",
-                lhs->line, lhs->col);
-        return NULL;
-    }
-    Parser_advance(p);
-
-    ASTNode *rhs = ASTNode_parse_expr(p);
-    if (!rhs) {
-        return NULL;
-    }
-
-    ASTNode *node = ASTNode_new(p, NODE_ASSIGN, t);
-    if (!node) {
-        return NULL;
-    }
-
-    node->data.assign.target = lhs;
-    node->data.assign.value = rhs;
-    node->data.assign.op = op;
-
-    return node;
-}
-
 static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
 {
     if (!p) {
@@ -211,7 +211,7 @@ static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
         BinaryOp op = { 0 };
         int prec = 1;
 
-        if (!t || !_binary_op_precedence_table(t->type, &op, &prec) ||
+        if (!t || !binop_precedence_climbing(t->type, &op, &prec) ||
             prec < min_prec) {
             break;
         }
@@ -285,7 +285,7 @@ static ASTNode *ASTNode_parse_unary(Parser *p)
             return NULL;
         }
 
-        if (!_node_is_left_value(primary)) {
+        if (!is_node_left_val(primary)) {
             fprintf(stderr, "%d: %d: operand of ++/-- is not assignable\n",
                     op->line, op->col);
             return NULL;
