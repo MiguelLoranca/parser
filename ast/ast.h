@@ -17,6 +17,8 @@ typedef enum {
     NODE_BINARY,
     NODE_ASSIGN,
     NODE_RET,
+    NODE_CALL,
+    NODE_INDEX,
 } NodeKind;
 
 typedef enum {
@@ -52,6 +54,17 @@ typedef struct ASTNode ASTNode;
 VEC_DEFINE(ASTNode *, ASTNodeVec)
 
 typedef struct {
+    ASTNode *base;
+    ASTNode *index;
+} IndexExpr;
+
+typedef struct {
+    ASTNode *callee;
+    ASTNode *args;
+    size_t argc;
+} CallExpr;
+
+typedef struct {
     UnaryOp op;
     ASTNode *operand;
 } Unary;
@@ -76,6 +89,7 @@ struct ASTNode {
     NodeKind kind;
     int line;
     int col;
+    ASTNode *next;
     union {
         // primary
         int literal;
@@ -84,6 +98,8 @@ struct ASTNode {
         Unary unary;
         Binary binary;
         Assign assign;
+        IndexExpr index;
+        CallExpr call;
         Ret ret;
     } data;
 };

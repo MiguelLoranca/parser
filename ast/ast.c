@@ -35,6 +35,90 @@ static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
     return 0;
 }
 
+static bool _node_is_left_value(const ASTNode *n)
+{
+    return n->kind == NODE_ID || n->kind == NODE_INDEX;
+}
+
+static bool _assign_op_from_token(const TokenType type, AssignOp *op)
+{
+    switch (type) {
+    case TOK_ASSIGN:
+        *op = ASSOP_ASSIGN;
+        return true;
+
+    case TOK_ADD_ASSIGN:
+        *op = ASSOP_ADD_ASSIGN;
+        return true;
+
+    case TOK_SUB_ASSIGN:
+        *op = ASSOP_SUB_ASSIGN;
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+static bool _binary_op_precedence_table(const TokenType type, BinaryOp *op,
+                                        int *prec)
+{
+    switch (type) {
+    case TOK_EQ:
+        *op = BINOP_EQ;
+        *prec = 1;
+        return true;
+
+    case TOK_NOT_EQ:
+        *op = BINOP_NOT_EQ;
+        *prec = 1;
+        return true;
+
+    case TOK_LESS:
+        *op = BINOP_LESS;
+        *prec = 2;
+        return true;
+
+    case TOK_GREATER:
+        *op = BINOP_GREATER;
+        *prec = 2;
+        return true;
+
+    case TOK_LESS_EQ:
+        *op = BINOP_LESS_EQ;
+        *prec = 2;
+        return true;
+
+    case TOK_GREATER_EQ:
+        *op = BINOP_GREATER_EQ;
+        *prec = 2;
+        return true;
+
+    case TOK_PLUS:
+        *op = BINOP_PLUS;
+        *prec = 3;
+        return true;
+
+    case TOK_MINUS:
+        *op = BINOP_MINUS;
+        *prec = 3;
+        return true;
+
+    case TOK_STAR:
+        *op = BINOP_STAR;
+        *prec = 4;
+        return true;
+
+    case TOK_SLASH:
+        *op = BINOP_SLASH;
+        *prec = 4;
+        return true;
+
+    default:
+        return false;
+    }
+}
+
 static ASTNode *ASTNode_parse_return(Parser *p)
 {
     if (!p) {
@@ -46,9 +130,12 @@ static ASTNode *ASTNode_parse_return(Parser *p)
         return NULL;
     }
 
-    ASTNode *expr = ASTNode_parse_expr(p);
-    if (!expr) {
-        return NULL;
+    ASTNode *expr = NULL;
+    if (!Parser_check(p, TOK_SEMICOLON)) {
+        expr = ASTNode_parse_expr(p);
+        if (!expr) {
+            return NULL;
+        }
     }
 
     if (!Parser_expect(p, TOK_SEMICOLON)) {
@@ -76,27 +163,35 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
         return NULL;
     }
 
-    while (Parser_check(p, TOK_PLUS) || Parser_check(p, TOK_MINUS) ||
-           Parser_check(p, TOK_EQ)) {
-        const Token *op = Parser_advance(p);
+    const Token *t = Parser_peek(p);
+    AssignOp op = { 0 };
 
-        ASTNode *rhs = ASTNode_parse_binary(p);
-        if (!rhs) {
-            return NULL;
-        }
-
-        ASTNode *node = ASTNode_new(p, NODE_BINARY, op);
-        if (!node) {
-            return NULL;
-        }
-
-        node->data.binary.op = op->type == TOK_PLUS ? BINOP_PLUS : BINOP_MINUS;
-        node->data.binary.lhs = lhs;
-        node->data.binary.rhs = rhs;
-        lhs = node;
+    if (!t || !_assign_op_from_token(t->type, &op)) {
+        return lhs;
     }
 
-    return lhs;
+    if (!_node_is_left_value(lhs)) {
+        fprintf(stderr, "%d: %d: left side of assignment is not assignable\n",
+                lhs->line, lhs->col);
+        return NULL;
+    }
+    Parser_advance(p);
+
+    ASTNode *rhs = ASTNode_parse_expr(p);
+    if (!rhs) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_ASSIGN, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.assign.target = lhs;
+    node->data.assign.value = rhs;
+    node->data.assign.op = op;
+
+    return node;
 }
 
 static BinaryOp _toktype_to_binop(const TokenType t)
@@ -147,8 +242,7 @@ static BinaryOp _toktype_to_binop(const TokenType t)
     }
 }
 
-// TODO: add table to encode the precedence of each operator
-static ASTNode *ASTNode_parse_binary(Parser *p)
+static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
 {
     if (!p) {
         return NULL;
@@ -159,30 +253,44 @@ static ASTNode *ASTNode_parse_binary(Parser *p)
         return NULL;
     }
 
-    while (Parser_check(p, TOK_EQ) || Parser_check(p, TOK_NOT_EQ) ||
-           Parser_check(p, TOK_GREATER) || Parser_check(p, TOK_LESS) ||
-           Parser_check(p, TOK_GREATER_EQ) || Parser_check(p, TOK_LESS_EQ) ||
-           Parser_check(p, TOK_PLUS) || Parser_check(p, TOK_MINUS) ||
-           Parser_check(p, TOK_STAR) || Parser_check(p, TOK_SLASH)) {
-        const Token *op = Parser_advance(p);
+    for (;;) {
+        const Token *t = Parser_peek(p);
 
-        ASTNode *rhs = ASTNode_parse_unary(p);
+        BinaryOp op = { 0 };
+        int prec = 1;
+
+        if (!t || !_binary_op_precedence_table(t->type, &op, &prec)) {
+            break;
+        }
+        Parser_advance(p);
+
+        ASTNode *rhs = _parse_binary_prec(p, prec + 1);
         if (!rhs) {
             return NULL;
         }
 
-        ASTNode *node = ASTNode_new(p, NODE_BINARY, op);
+        ASTNode *node = ASTNode_new(p, NODE_BINARY, t);
         if (!node) {
             return NULL;
         }
 
-        node->data.binary.op = _toktype_to_binop(op->type);
         node->data.binary.lhs = lhs;
         node->data.binary.rhs = rhs;
+        node->data.binary.op = op;
+
         lhs = node;
     }
 
     return lhs;
+}
+
+static ASTNode *ASTNode_parse_binary(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    return _parse_binary_prec(p, 1);
 }
 
 static ASTNode *ASTNode_parse_unary(Parser *p)
@@ -213,7 +321,42 @@ static ASTNode *ASTNode_parse_unary(Parser *p)
         return node;
     }
 
-    return ASTNode_parse_primary(p);
+    ASTNode *primary = ASTNode_parse_primary(p);
+    if (!primary) {
+        return NULL;
+    }
+
+    if (Parser_check(p, TOK_INCREMENT) || Parser_check(p, TOK_DECREMENT)) {
+        const Token *op = Parser_advance(p);
+        if (!op) {
+            return NULL;
+        }
+
+        if (!_node_is_left_value(primary)) {
+            fprintf(stderr, "%d: %d: operand of ++/-- is not assignable\n",
+                    op->line, op->col);
+            return NULL;
+        }
+
+        ASTNode *node = ASTNode_new(p, NODE_UNARY, op);
+        if (!node) {
+            return NULL;
+        }
+
+        UnaryOp sign = 0;
+        if (op->type == TOK_INCREMENT) {
+            sign = UNAOP_POST_INC;
+        } else {
+            sign = UNAOP_POST_DEC;
+        }
+
+        node->data.unary.op = sign;
+        node->data.unary.operand = primary;
+
+        return node;
+    }
+
+    return primary;
 }
 
 static ASTNode *ASTNode_parse_primary(Parser *p)
@@ -249,6 +392,20 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         return node;
     }
 
+    if (Parser_match(p, TOK_LPAREN)) {
+        ASTNode *expr = ASTNode_parse_expr(p);
+        if (!expr) {
+            return NULL;
+        }
+
+        if (!Parser_match(p, TOK_RPAREN)) {
+            return NULL;
+        }
+
+        return expr;
+    }
+
+    // TODO: add checks for [] "indexing" and () "function call"
     if (t->type == TOK_IDENTIFIER) {
         ASTNode *node = ASTNode_new(p, NODE_ID, t);
         if (!node) {
@@ -261,19 +418,6 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         }
 
         return node;
-    }
-
-    if (Parser_match(p, TOK_LPAREN)) {
-        ASTNode *expr = ASTNode_parse_expr(p);
-        if (!expr) {
-            return NULL;
-        }
-
-        if (!Parser_match(p, TOK_RPAREN)) {
-            return NULL;
-        }
-
-        return expr;
     }
 
     return NULL;
