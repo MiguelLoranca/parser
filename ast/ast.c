@@ -2,7 +2,6 @@
 
 #include "../parser/parser.h"
 #include "../utils/arena.h"
-#include "genccontainer_vector.h"
 #include "lexer/token.h"
 
 #include <string.h>
@@ -10,8 +9,6 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-VEC_DEFINE(ASTNode *, ASTNodeVec)
 
 static ASTNode *ASTNode_parse_return(Parser *p);
 static ASTNode *ASTNode_parse_expr(Parser *p);

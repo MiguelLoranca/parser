@@ -49,7 +49,7 @@ typedef enum {
 typedef struct ASTNode ASTNode;
 
 // might need this for future more complex structs
-// VEC_DEFINE(ASTNode *, ASTNodeVec)
+VEC_DEFINE(ASTNode *, ASTNodeVec)
 
 typedef struct {
     UnaryOp op;
