@@ -405,21 +405,84 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         return expr;
     }
 
-    // TODO: add checks for [] "indexing" and () "function call"
     if (t->type == TOK_IDENTIFIER) {
-        ASTNode *node = ASTNode_new(p, NODE_ID, t);
-        if (!node) {
+        Parser_advance(p);
+
+        ASTNode *id = ASTNode_new(p, NODE_ID, t);
+        if (!id) {
             return NULL;
         }
 
-        node->data.id = arena_strdup(p->a, t->lexeme);
-        if (!node->data.id) {
+        id->data.id = arena_strdup(p->a, t->lexeme);
+        if (!id->data.id) {
             return NULL;
         }
 
-        return node;
+        if (Parser_match(p, TOK_LBRACKET)) {
+            ASTNode *index = ASTNode_parse_expr(p);
+            if (!index) {
+                return NULL;
+            }
+
+            if (!Parser_expect(p, TOK_RBRACKET)) {
+                return NULL;
+            }
+
+            ASTNode *node = ASTNode_new(p, NODE_ID, t);
+            if (!node) {
+                return NULL;
+            }
+
+            node->data.index.index = index;
+            node->data.index.base = id;
+
+            return node;
+        }
+
+        if (Parser_match(p, TOK_LPAREN)) {
+            ASTNode *head = NULL;
+            ASTNode *tail = NULL;
+            int argc = 0;
+
+            if (!Parser_check(p, TOK_RPAREN)) {
+                do {
+                    ASTNode *arg = ASTNode_parse_expr(p);
+                    if (!arg) {
+                        return NULL;
+                    }
+
+                    if (tail) {
+                        tail->next = arg;
+                    } else {
+                        head = arg;
+                    }
+
+                    tail = arg;
+                    argc++;
+                } while (Parser_match(p, TOK_COMMA));
+            }
+
+            if (!Parser_expect(p, TOK_RPAREN)) {
+                return NULL;
+            }
+
+            ASTNode *node = ASTNode_new(p, NODE_CALL, t);
+            if (!node) {
+                return NULL;
+            }
+
+            node->data.call.argc = argc;
+            node->data.call.args = head;
+            node->data.call.callee = id;
+
+            return node;
+        }
+
+        return id;
     }
 
+    fprintf(stderr, "%d: %d: Unexpected token in expression\n", t->line,
+            t->col);
     return NULL;
 }
 
