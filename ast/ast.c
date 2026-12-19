@@ -194,54 +194,6 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
     return node;
 }
 
-static BinaryOp _toktype_to_binop(const TokenType t)
-{
-    switch (t) {
-    case (TOK_EQ):
-        return BINOP_EQ;
-        break;
-
-    case (TOK_NOT_EQ):
-        return BINOP_NOT_EQ;
-        break;
-
-    case (TOK_GREATER):
-        return BINOP_GREATER;
-        break;
-
-    case (TOK_LESS):
-        return BINOP_LESS;
-        break;
-
-    case (TOK_GREATER_EQ):
-        return BINOP_GREATER_EQ;
-        break;
-
-    case (TOK_LESS_EQ):
-        return BINOP_LESS_EQ;
-        break;
-
-    case (TOK_PLUS):
-        return BINOP_PLUS;
-        break;
-
-    case (TOK_MINUS):
-        return BINOP_MINUS;
-        break;
-
-    case (TOK_STAR):
-        return BINOP_STAR;
-        break;
-
-    case (TOK_SLASH):
-        return BINOP_SLASH;
-        break;
-
-    default:
-        return BINOP_INVALID;
-    }
-}
-
 static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
 {
     if (!p) {
