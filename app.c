@@ -27,6 +27,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    AST_print(ast, stdout);
     // use ast
 
     AST_deinit(&ast);

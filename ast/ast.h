@@ -118,6 +118,7 @@ typedef struct {
 } AST;
 
 AST *AST_parse(Parser *p);
+void AST_print(const AST *ast, FILE *out);
 void AST_deinit(AST **ast);
 
 #endif
