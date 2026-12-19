@@ -9,7 +9,7 @@ OBJDIR   = $(BUILD)/obj
 TARGET   = $(BUILD)/parser
 LEXERLIB = $(LEXER)/build/liblexer.a
 
-SRCS = app.c ast/ast.c parser/parser.c utils/arena.c
+SRCS = app.c ast/ast.c parser/parser.c utils/arena.c ast/ast_print.c
 OBJS = $(SRCS:%.c=$(OBJDIR)/%.o)
 DEPS = $(OBJS:.o=.d)
 

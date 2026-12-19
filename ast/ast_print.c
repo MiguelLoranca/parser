@@ -1,0 +1,172 @@
+#include "ast.h"
+
+static const char *binary_op_to_str(BinaryOp op)
+{
+    switch (op) {
+    case BINOP_EQ:
+        return "==";
+    case BINOP_NOT_EQ:
+        return "!=";
+    case BINOP_GREATER:
+        return ">";
+    case BINOP_LESS:
+        return "<";
+    case BINOP_GREATER_EQ:
+        return ">=";
+    case BINOP_LESS_EQ:
+        return "<=";
+    case BINOP_PLUS:
+        return "+";
+    case BINOP_MINUS:
+        return "-";
+    case BINOP_STAR:
+        return "*";
+    case BINOP_SLASH:
+        return "/";
+    case BINOP_INVALID:
+        break;
+    }
+    return "?";
+}
+
+static const char *assign_op_to_str(AssignOp op)
+{
+    switch (op) {
+    case ASSOP_ASSIGN:
+        return "=";
+    case ASSOP_ADD_ASSIGN:
+        return "+=";
+    case ASSOP_SUB_ASSIGN:
+        return "-=";
+    case ASSOP_INVALID:
+        break;
+    }
+    return "?";
+}
+
+static const char *unary_op_to_str(UnaryOp op)
+{
+    switch (op) {
+    case UNAOP_MINUS:
+        return "-";
+    case UNAOP_POST_INC:
+        return "post++";
+    case UNAOP_POST_DEC:
+        return "post--";
+    }
+    return "?";
+}
+
+static void print_node(const ASTNode *n, const char *label, FILE *out,
+                       const char *prefix, bool is_last);
+
+/* The text describing one node, without its children. */
+static void print_header(const ASTNode *n, FILE *out)
+{
+    switch (n->kind) {
+    case NODE_INT:
+        fprintf(out, "Int(%d)", n->data.literal);
+        break;
+    case NODE_ID:
+        fprintf(out, "Id(%s)", n->data.id);
+        break;
+    case NODE_UNARY:
+        fprintf(out, "Unary(%s)", unary_op_to_str(n->data.unary.op));
+        break;
+    case NODE_BINARY:
+        fprintf(out, "Binary(%s)", binary_op_to_str(n->data.binary.op));
+        break;
+    case NODE_ASSIGN:
+        fprintf(out, "Assign(%s)", assign_op_to_str(n->data.assign.op));
+        break;
+    case NODE_RET:
+        fputs("Return", out);
+        break;
+    case NODE_CALL:
+        fputs("Call", out);
+        break;
+    case NODE_INDEX:
+        fputs("Index", out);
+        break;
+    }
+    fprintf(out, "  @%d:%d", n->line, n->col);
+}
+
+static void print_children(const ASTNode *n, FILE *out, const char *prefix)
+{
+    switch (n->kind) {
+    case NODE_INT:
+    case NODE_ID:
+        break;
+
+    case NODE_UNARY:
+        print_node(n->data.unary.operand, NULL, out, prefix, true);
+        break;
+
+    case NODE_BINARY:
+        print_node(n->data.binary.lhs, "lhs", out, prefix, false);
+        print_node(n->data.binary.rhs, "rhs", out, prefix, true);
+        break;
+
+    case NODE_ASSIGN:
+        print_node(n->data.assign.target, "target", out, prefix, false);
+        print_node(n->data.assign.value, "value", out, prefix, true);
+        break;
+
+    case NODE_RET:
+        if (n->data.ret.expr) { // NULL for a bare "return;"
+            print_node(n->data.ret.expr, NULL, out, prefix, true);
+        }
+        break;
+
+    case NODE_INDEX:
+        print_node(n->data.index.base, "base", out, prefix, false);
+        print_node(n->data.index.index, "index", out, prefix, true);
+        break;
+
+    case NODE_CALL: {
+        const CallExpr *c = &n->data.call;
+        print_node(c->callee, "callee", out, prefix, c->argc == 0);
+        for (size_t i = 0; i < c->argc; i++) {
+            char label[32];
+            snprintf(label, sizeof label, "arg %zu", i);
+            print_node(c->args[i], label, out, prefix, i == c->argc - 1);
+        }
+        break;
+    }
+    }
+}
+
+/* prefix is the indentation inherited from the ancestors' lines. */
+static void print_node(const ASTNode *n, const char *label, FILE *out,
+                       const char *prefix, bool is_last)
+{
+    if (!n) {
+        return;
+    }
+
+    fprintf(out, "%s%s", prefix, is_last ? "└── " : "├── ");
+    if (label) {
+        fprintf(out, "%s: ", label);
+    }
+    print_header(n, out);
+    fputc('\n', out);
+
+    // children continue the vertical line only if more siblings follow
+    char child_prefix[512];
+    snprintf(child_prefix, sizeof child_prefix, "%s%s", prefix,
+             is_last ? "    " : "│   ");
+    print_children(n, out, child_prefix);
+}
+
+void AST_print(const AST *ast, FILE *out)
+{
+    if (!ast || !ast->root) {
+        fputs("(empty AST)\n", out);
+        return;
+    }
+
+    print_header(ast->root, out); // the root has no connector
+    fputc('\n', out);
+    print_children(ast->root, out, "");
+}
