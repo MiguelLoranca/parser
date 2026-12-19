@@ -282,37 +282,6 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
     return NULL;
 }
 
-static AssignOp ASTNode_parse_assign_op(Parser *p)
-{
-    if (!p) {
-        return 0;
-    }
-
-    const Token *t = Parser_peek(p);
-    if (!t) {
-        return 0;
-    }
-
-    Parser_advance(p);
-
-    switch (t->type) {
-    case (TOK_ASSIGN):
-        return ASSOP_ASSIGN;
-        break;
-
-    case (TOK_ADD_ASSIGN):
-        return ASSOP_ADD_ASSIGN;
-        break;
-
-    case (TOK_SUB_ASSIGN):
-        return ASSOP_SUB_ASSIGN;
-        break;
-
-    default:
-        return ASSOP_INVALID;
-    }
-}
-
 AST *AST_parse(Parser *p)
 {
     if (!p) {
