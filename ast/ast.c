@@ -135,6 +135,21 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
     return node;
 }
 
+/*
+ * Precedence climbing table
+ * we check if the token is a binary operator and its precedence.
+ * The equivalent of the TokenType to BinaryOp is stored in op and 
+ * its precedence in prec.
+ * If the TokenType is not a binary operator it returns false
+ * The lower the precedence the less important the operator is
+ * The higher the precedence is the more important the operator is
+ *
+ *    operator    |   precedence
+ *    == !=       |   1
+ *    < > <= >=   |   2
+ *    + -         |   3
+ *    * /         |   4
+ */
 static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
                                       int *prec)
 {
@@ -194,7 +209,7 @@ static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
     }
 }
 
-static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
+static ASTNode *_parse_binary_prec(Parser *p, int lowest_prec_allowed)
 {
     if (!p) {
         return NULL;
@@ -209,15 +224,15 @@ static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
         const Token *t = Parser_peek(p);
 
         BinaryOp op = { 0 };
-        int prec = 1;
+        int cur_prec = 1;
 
-        if (!t || !binop_precedence_climbing(t->type, &op, &prec) ||
-            prec < min_prec) {
+        if (!t || !binop_precedence_climbing(t->type, &op, &cur_prec) ||
+            cur_prec < lowest_prec_allowed) {
             break;
         }
         Parser_advance(p);
 
-        ASTNode *rhs = _parse_binary_prec(p, prec + 1);
+        ASTNode *rhs = _parse_binary_prec(p, cur_prec + 1);
         if (!rhs) {
             return NULL;
         }

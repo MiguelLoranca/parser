@@ -21,6 +21,7 @@ typedef enum {
     NODE_INDEX,
 } NodeKind;
 
+// TODO: encode the precedence right next to the BINOP_EQ
 typedef enum {
     BINOP_EQ,
     BINOP_NOT_EQ,
