@@ -18,7 +18,6 @@ static ASTNode *ASTNode_parse_expr(Parser *p);
 static ASTNode *ASTNode_parse_binary(Parser *p);
 static ASTNode *ASTNode_parse_unary(Parser *p);
 static ASTNode *ASTNode_parse_primary(Parser *p);
-static AssignOp ASTNode_parse_assign_op(Parser *p);
 
 static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
 {
