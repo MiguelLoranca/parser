@@ -313,8 +313,28 @@ static AssignOp ASTNode_parse_assign_op(Parser *p)
     }
 }
 
-// function must set p->a with the address of the ast arena
-AST *ast_parse(Parser *p);
+AST *ast_parse(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    AST *ast = calloc(1, sizeof *ast);
+    if (!ast) {
+        return NULL;
+    }
+
+    // making the parser arena pointer point to the ast arena
+    p->a = &ast->ast_arena;
+    ast->root = ASTNode_parse_binary(p);
+
+    if (!ast->root) {
+        ast_deinit(&ast);
+        return NULL;
+    }
+
+    return ast;
+}
 
 void ast_deinit(AST **ast)
 {
