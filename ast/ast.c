@@ -150,6 +150,7 @@ static BinaryOp _toktype_to_binop(const TokenType t)
     }
 }
 
+// TODO: add table to encode the precedence of each operator
 static ASTNode *ASTNode_parse_binary(Parser *p)
 {
     if (!p) {
