@@ -50,7 +50,6 @@ typedef enum {
 
 typedef struct ASTNode ASTNode;
 
-// might need this for future more complex structs
 VEC_DEFINE(ASTNode *, ASTNodeVec)
 
 typedef struct {
@@ -60,7 +59,7 @@ typedef struct {
 
 typedef struct {
     ASTNode *callee;
-    ASTNode *args;
+    ASTNode **args; // arena array, NULL wher agrc == 0
     size_t argc;
 } CallExpr;
 
@@ -89,7 +88,6 @@ struct ASTNode {
     NodeKind kind;
     int line;
     int col;
-    ASTNode *next;
     union {
         // primary
         int literal;

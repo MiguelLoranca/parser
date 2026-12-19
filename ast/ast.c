@@ -259,7 +259,8 @@ static ASTNode *_parse_binary_prec(Parser *p, int min_prec)
         BinaryOp op = { 0 };
         int prec = 1;
 
-        if (!t || !_binary_op_precedence_table(t->type, &op, &prec)) {
+        if (!t || !_binary_op_precedence_table(t->type, &op, &prec) ||
+            prec < min_prec) {
             break;
         }
         Parser_advance(p);
@@ -359,6 +360,42 @@ static ASTNode *ASTNode_parse_unary(Parser *p)
     return primary;
 }
 
+static bool ASTNode_parse_args(Parser *p, ASTNode ***out, size_t *out_n)
+{
+    ASTNodeVec v;
+    ASTNodeVec_init(&v);
+    ASTNode **arr = NULL;
+
+    if (!Parser_check(p, TOK_RPAREN)) {
+        do {
+            ASTNode *arg = ASTNode_parse_expr(p);
+            if (!arg || !ASTNodeVec_push(&v, arg)) {
+                goto fail;
+            }
+
+        } while (Parser_match(p, TOK_COMMA));
+    }
+
+    if (v.len > 0) {
+        arr = arena_array(p->a, ASTNode *, v.len);
+        if (!arr) {
+            goto fail;
+        }
+
+        memcpy(arr, v.data, v.len * sizeof *arr);
+    }
+
+    *out = arr;
+    *out_n = v.len;
+    ASTNodeVec_deinit(&v);
+
+    return true;
+
+fail:
+    ASTNodeVec_deinit(&v);
+    return false;
+}
+
 static ASTNode *ASTNode_parse_primary(Parser *p)
 {
     if (!p) {
@@ -440,42 +477,25 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         }
 
         if (Parser_match(p, TOK_LPAREN)) {
-            ASTNode *head = NULL;
-            ASTNode *tail = NULL;
-            int argc = 0;
+            ASTNode **args = NULL;
+            size_t argc = 0;
 
-            if (!Parser_check(p, TOK_RPAREN)) {
-                do {
-                    ASTNode *arg = ASTNode_parse_expr(p);
-                    if (!arg) {
-                        return NULL;
-                    }
-
-                    if (tail) {
-                        tail->next = arg;
-                    } else {
-                        head = arg;
-                    }
-
-                    tail = arg;
-                    argc++;
-                } while (Parser_match(p, TOK_COMMA));
+            if (!ASTNode_parse_args(p, &args, &argc)) {
+                return NULL;
             }
 
             if (!Parser_expect(p, TOK_RPAREN)) {
                 return NULL;
             }
 
-            ASTNode *node = ASTNode_new(p, NODE_CALL, t);
+            ASTNode *node = ASTNode_new(p, NODE_ID, t);
             if (!node) {
                 return NULL;
             }
 
-            node->data.call.argc = argc;
-            node->data.call.args = head;
             node->data.call.callee = id;
-
-            return node;
+            node->data.call.args = args;
+            node->data.call.argc = argc;
         }
 
         return id;
