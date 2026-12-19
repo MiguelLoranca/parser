@@ -294,7 +294,7 @@ AST *AST_parse(Parser *p)
 
     // making the parser arena pointer point to the ast arena
     p->a = &ast->ast_arena;
-    ast->root = ASTNode_parse_binary(p);
+    ast->root = ASTNode_parse_return(p);
 
     if (!ast->root) {
         AST_deinit(&ast);
