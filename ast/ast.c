@@ -32,7 +32,7 @@ static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
     node->line = t->line;
     node->col = t->col;
 
-    return 0;
+    return node;
 }
 
 static bool _node_is_left_value(const ASTNode *n)
@@ -387,7 +387,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
             return NULL;
         }
 
-        if (!Parser_match(p, TOK_RPAREN)) {
+        if (!Parser_expect(p, TOK_RPAREN)) {
             return NULL;
         }
 
@@ -417,7 +417,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
                 return NULL;
             }
 
-            ASTNode *node = ASTNode_new(p, NODE_ID, t);
+            ASTNode *node = ASTNode_new(p, NODE_INDEX, t);
             if (!node) {
                 return NULL;
             }
@@ -440,7 +440,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
                 return NULL;
             }
 
-            ASTNode *node = ASTNode_new(p, NODE_ID, t);
+            ASTNode *node = ASTNode_new(p, NODE_CALL, t);
             if (!node) {
                 return NULL;
             }
@@ -448,6 +448,8 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
             node->data.call.callee = id;
             node->data.call.args = args;
             node->data.call.argc = argc;
+
+            return node;
         }
 
         return id;
@@ -474,6 +476,7 @@ AST *AST_parse(Parser *p)
     ast->root = ASTNode_parse_return(p);
 
     if (!ast->root) {
+        fprintf(stderr, "Error: could not parse\n");
         AST_deinit(&ast);
         return NULL;
     }
