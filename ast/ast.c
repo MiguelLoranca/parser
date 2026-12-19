@@ -313,7 +313,7 @@ static AssignOp ASTNode_parse_assign_op(Parser *p)
     }
 }
 
-AST *ast_parse(Parser *p)
+AST *AST_parse(Parser *p)
 {
     if (!p) {
         return NULL;
@@ -329,14 +329,14 @@ AST *ast_parse(Parser *p)
     ast->root = ASTNode_parse_binary(p);
 
     if (!ast->root) {
-        ast_deinit(&ast);
+        AST_deinit(&ast);
         return NULL;
     }
 
     return ast;
 }
 
-void ast_deinit(AST **ast)
+void AST_deinit(AST **ast)
 {
     if (!ast || !*ast) {
         return;

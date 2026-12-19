@@ -2,6 +2,7 @@
 
 #include "../parser/parser/parser.h"
 #include "lexer/token.h"
+#include "ast/ast.h"
 
 #include <lexer/token_arr.h>
 #include <stdio.h>
@@ -20,6 +21,12 @@ int main(int argc, char **argv)
 
     token_arr_println(lexer_tokens(p.lexer));
 
+    AST *ast = AST_parse(&p);
+    if (!ast) {
+        return 1;
+    }
+
+    AST_deinit(&ast);
     Parser_deinit(&p);
 
     return 0;

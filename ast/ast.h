@@ -103,7 +103,7 @@ typedef struct {
     Arena ast_arena;
 } AST;
 
-AST *ast_parse(Parser *p);
-void ast_deinit(AST **ast);
+AST *AST_parse(Parser *p);
+void AST_deinit(AST **ast);
 
 #endif
