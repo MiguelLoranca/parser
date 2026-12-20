@@ -10,8 +10,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static ASTNode *ASTNode_parse_statement(Parser *p);
 static ASTNode *ASTNode_parse_declaration(Parser *p);
 static ASTNode *ASTNode_parse_block(Parser *p);
+static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
+
 static ASTNode *ASTNode_parse_return(Parser *p);
 static ASTNode *ASTNode_parse_expr(Parser *p);
 static ASTNode *ASTNode_parse_binary(Parser *p);
@@ -155,6 +158,42 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
     return node;
 }
 
+static ASTNode *ASTNode_parse_statement(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_peek(p);
+    if (!t) {
+        return NULL;
+    }
+
+    switch (t->type) {
+    case TOK_LBRACKET:
+        return ASTNode_parse_block(p);
+
+    case TOK_KW_RETURN:
+        return ASTNode_parse_return(p);
+
+        /*
+         *
+         * keep adding the rest of the statement functions ...
+         *
+         */
+
+    default:
+        return NULL;
+    }
+}
+
+static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+}
+
 static ASTNode *ASTNode_parse_block(Parser *p)
 {
     if (!p) {
@@ -171,7 +210,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
 
     for (;;) {
         const Token *t = Parser_peek(p);
-        if (!t || t->type == EOF) {
+        if (!t || t->type == TOK_EOF) {
             fprintf(stderr, "%d: %d: unterminated block, expected }\n", t->line,
                     t->col);
             goto fail;
@@ -182,10 +221,13 @@ static ASTNode *ASTNode_parse_block(Parser *p)
         }
 
         Datatype type;
-        ASTNode *item = ASTNode_parse_declaration(p);
-        // ASTNode *item = datatype_from_token(t->type, &type) ?
-        //                     ASTNode_parse_declaration(p) :
-        //                     ASTNode_parse_statement(p);
+        ASTNode *item = NULL;
+
+        if (datatype_from_token(t->type, &type)) {
+            item = ASTNode_parse_declaration(p);
+        } else {
+            item = ASTNode_parse_statement(p);
+        }
 
         if (!item || !ASTNodeVec_push(&v, item)) {
             goto fail;
@@ -645,28 +687,23 @@ AST *AST_parse(Parser *p)
         return NULL;
     }
 
-    // making the parser arena pointer point to the ast arena
+    // saving a reference to the arena in the ast
     p->a = &ast->ast_arena;
-    // ast->root = ASTNode_parse_return(p);
-    ast->root = ASTNode_parse_block(p);
 
+    // TEMPORARY: the root will be <program> once functions exist
+    ast->root = ASTNode_parse_statement(p);
     if (!ast->root) {
-        fprintf(stderr, "Error: could not parse\n");
+        AST_deinit(&ast);
+        return NULL;
+    }
+
+    if (!Parser_check(p, TOK_EOF)) {
+        const Token *t = Parser_peek(p);
+        fprintf(stderr, "%d:%d: unexpected token after end of input\n",
+                t ? t->line : -1, t ? t->col : -1);
         AST_deinit(&ast);
         return NULL;
     }
 
     return ast;
-}
-
-void AST_deinit(AST **ast)
-{
-    if (!ast || !*ast) {
-        return;
-    }
-
-    arena_free(&(*ast)->ast_arena);
-    free(*ast);
-
-    *ast = NULL;
 }

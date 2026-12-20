@@ -91,7 +91,7 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_DECL:
         fprintf(out, "Decl(int %s", n->data.decl.id);
         if (n->data.decl.arr_len > 0) {
-            fprintf(out, "[%d]", n->data.decl.arr_len);
+            fprintf(out, "[%zu]", n->data.decl.arr_len);
         }
         fputc(')', out);
         break;
