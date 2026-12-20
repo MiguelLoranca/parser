@@ -183,7 +183,7 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
          */
 
     default:
-        return NULL;
+        return ASTNode_parse_expr_stmt(p);
     }
 }
 
@@ -192,6 +192,26 @@ static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
     if (!p) {
         return NULL;
     }
+
+    const Token *semi = Parser_peek(p);
+    if (!semi) {
+        return NULL;
+    }
+
+    if (Parser_match(p, TOK_SEMICOLON)) {
+        return ASTNode_new(p, NODE_EMPTY, semi);
+    }
+
+    ASTNode *expr = ASTNode_parse_expr(p);
+    if (!expr) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    return expr;
 }
 
 static ASTNode *ASTNode_parse_block(Parser *p)
@@ -691,7 +711,7 @@ AST *AST_parse(Parser *p)
     p->a = &ast->ast_arena;
 
     // TEMPORARY: the root will be <program> once functions exist
-    ast->root = ASTNode_parse_statement(p);
+    ast->root = ASTNode_parse_block(p);
     if (!ast->root) {
         AST_deinit(&ast);
         return NULL;

@@ -8,18 +8,18 @@ this file is just a list to keep track of how many rules have been implementede
 [ ] <params>      ::= "void" | <param> { "," <param> }
 [ ] <param>       ::= <datatype> ID [ "[" "]" ]
 
-[ ] <declaration> ::= <datatype> ID [ "=" <expr> ] ";"
+[X] <declaration> ::= <datatype> ID [ "=" <expr> ] ";"
                     | <datatype> ID "[" INT_LITERAL "]" ";"
 
-[ ] <block>       ::= "{" { <declaration> | <statement> } "}"
-[ ] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
+[X] <block>       ::= "{" { <declaration> | <statement> } "}"
+[...] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
 
 [ ] <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 [ ] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
 [ ] <while>       ::= "while" "(" <expr> ")" <statement>
 [ ] <do-while>    ::= "do" <statement> "while" "(" <expr> ")" ";"
 [ ] <for_init>    ::= <declaration> | <expr_stmt>
-[ ] <expr_stmt>   ::= [ <expr> ] ";"
+[X] <expr_stmt>   ::= [ <expr> ] ";"
 [X] <return>      ::= "return" [ <expr> ] ";"
 
 [X] <expr>        ::= <binary> [ <assign_op> <expr> ]
