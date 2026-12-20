@@ -727,3 +727,15 @@ AST *AST_parse(Parser *p)
 
     return ast;
 }
+
+void AST_deinit(AST **ast)
+{
+    if (!ast || !*ast) {
+        return;
+    }
+
+    arena_free(&(*ast)->ast_arena);
+    free(*ast);
+
+    *ast = NULL;
+}
