@@ -115,7 +115,7 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
     }
 
     node->data.decl.type = type;
-    node->data.decl.id = arena_strdup(p->a, node->data.decl.id);
+    node->data.decl.id = arena_strdup(p->a, id->lexeme);
     if (!node->data.decl.id) {
         return NULL;
     }
@@ -170,7 +170,7 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     }
 
     switch (t->type) {
-    case TOK_LBRACKET:
+    case TOK_LBRACE:
         return ASTNode_parse_block(p);
 
     case TOK_KW_RETURN:
@@ -220,7 +220,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
         return NULL;
     }
 
-    const Token *open = Parser_expect(p, TOK_LBRACKET);
+    const Token *open = Parser_expect(p, TOK_LBRACE);
     if (!open) {
         return NULL;
     }
@@ -231,12 +231,12 @@ static ASTNode *ASTNode_parse_block(Parser *p)
     for (;;) {
         const Token *t = Parser_peek(p);
         if (!t || t->type == TOK_EOF) {
-            fprintf(stderr, "%d: %d: unterminated block, expected }\n", t->line,
-                    t->col);
+            fprintf(stderr, "%d: %d: unterminated block, expected }\n",
+                    open->line, open->col);
             goto fail;
         }
 
-        if (t->type == TOK_RBRACKET) {
+        if (t->type == TOK_RBRACE) {
             break;
         }
 
@@ -255,7 +255,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
     }
     Parser_advance(p);
 
-    ASTNode *node = ASTNode_new(p, NODE_DECL, open);
+    ASTNode *node = ASTNode_new(p, NODE_BLOCK, open);
     if (!node) {
         goto fail;
     }
