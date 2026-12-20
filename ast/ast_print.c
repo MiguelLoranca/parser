@@ -88,6 +88,19 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_INDEX:
         fputs("Index", out);
         break;
+    case NODE_DECL:
+        fprintf(out, "Decl(int %s", n->data.decl.id);
+        if (n->data.decl.arr_len > 0) {
+            fprintf(out, "[%d]", n->data.decl.arr_len);
+        }
+        fputc(')', out);
+        break;
+    case NODE_BLOCK:
+        fputs("Block", out);
+        break;
+    case NODE_EMPTY:
+        fputs("Empty", out);
+        break;
     }
     fprintf(out, "  @%d:%d", n->line, n->col);
 }
@@ -134,6 +147,19 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         }
         break;
     }
+    case NODE_DECL:
+        if (n->data.decl.init_expr) {
+            print_node(n->data.decl.init_expr, "init", out, prefix, true);
+        }
+        break;
+    case NODE_BLOCK:
+        for (size_t i = 0; i < n->data.block.n_stmts; i++) {
+            print_node(n->data.block.stmts[i], NULL, out, prefix,
+                       i == n->data.block.n_stmts - 1);
+        }
+        break;
+    case NODE_EMPTY:
+        break;
     }
 }
 

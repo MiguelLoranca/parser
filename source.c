@@ -1,7 +1,6 @@
-// int main()
-// {
-//     return 0;
-// }
 {
-    int i = 0;
+    int x = 1;
+    int a[4];
+    x += 2;
+    return x;
 }
