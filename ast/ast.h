@@ -19,6 +19,8 @@ typedef enum {
     NODE_RET,
     NODE_CALL,
     NODE_INDEX,
+    NODE_BLOCK,
+    NODE_DECL,
 } NodeKind;
 
 // TODO: encode the precedence right next to the BINOP_EQ
@@ -48,6 +50,11 @@ typedef enum {
     UNAOP_POST_INC,
     UNAOP_POST_DEC,
 } UnaryOp;
+
+typedef enum {
+    TYPE_INT,
+    TYPE_VOID,
+} Datatype;
 
 typedef struct ASTNode ASTNode;
 
@@ -85,6 +92,17 @@ typedef struct {
     ASTNode *expr;
 } Ret;
 
+typedef struct {
+    Datatype type;
+    char *id;
+    ASTNode *init_expr;
+} Declaration;
+
+typedef struct {
+    ASTNode **stmts;
+    size_t n_stmts;
+} Block;
+
 struct ASTNode {
     NodeKind kind;
     int line;
@@ -100,18 +118,10 @@ struct ASTNode {
         IndexExpr index;
         CallExpr call;
         Ret ret;
+        Declaration decl;
+        Block block;
     } data;
 };
-
-// TODO: this is fine but it's easier to do
-// a example first just with a return 0;
-// then int main(void) return 0;
-//
-// static void ASTNode_print(ASTNode *const *elem)
-// {
-//     const ASTNode *node = *elem;
-//     printf("%d ", node->kind);
-// }
 
 typedef struct {
     ASTNode *root;
