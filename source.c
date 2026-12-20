@@ -2,4 +2,6 @@
 // {
 //     return 0;
 // }
-return x = 1;
+{
+    int i = 0;
+}

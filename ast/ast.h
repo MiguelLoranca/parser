@@ -96,7 +96,8 @@ typedef struct {
     Datatype type;
     char *id;
     ASTNode *init_expr;
-} Declaration;
+    size_t arr_len;
+} Decl;
 
 typedef struct {
     ASTNode **stmts;
@@ -118,7 +119,7 @@ struct ASTNode {
         IndexExpr index;
         CallExpr call;
         Ret ret;
-        Declaration decl;
+        Decl decl;
         Block block;
     } data;
 };

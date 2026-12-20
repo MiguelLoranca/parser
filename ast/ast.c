@@ -65,21 +65,27 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
 static bool datatype_from_token(const TokenType type, Datatype *dt)
 {
     switch (type) {
-    case TOK_INTEGER:
-        *dt = TYPE_INT;
-        return true;
-
     case TOK_KW_INT:
         *dt = TYPE_INT;
-        return true;
-
-    case TOK_KW_VOID:
-        *dt = TYPE_VOID;
         return true;
 
     default:
         return false;
     }
+}
+
+static bool int_from_token(const Token *t, int *out)
+{
+    errno = 0;
+    char *end = NULL;
+    long v = strtol(t->lexeme, &end, 10);
+    if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
+        fprintf(stderr, "%d:%d: invalid integer literal\n", t->line, t->col);
+        return false;
+    }
+
+    *out = (int)v;
+    return true;
 }
 
 static ASTNode *ASTNode_parse_declaration(Parser *p)
@@ -88,134 +94,65 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
         return NULL;
     }
 
-    const Token *t = Parser_peek(p);
-    if (!t) {
-        return NULL;
-    }
-
+    const Token *kw = Parser_peek(p);
     Datatype type;
-    if (datatype_from_token(t->type, &type)) {
+    if (!kw || !datatype_from_token(kw->type, &type)) {
+        return NULL;
+    }
+    Parser_advance(p);
+
+    const Token *id = Parser_expect(p, TOK_IDENTIFIER);
+    if (!id) {
         return NULL;
     }
 
-    t = Parser_advance(p);
-    if (!t || t->type != TOK_IDENTIFIER) {
-        return NULL;
-    }
-
-    const Token *tokid = Parser_peek(p);
-    if (!tokid) {
-        return NULL;
-    }
-
-    ASTNode *node = ASTNode_new(p, NODE_DECL, t);
+    ASTNode *node = ASTNode_new(p, NODE_DECL, id);
     if (!node) {
         return NULL;
     }
 
-    // t is after ID
-    t = Parser_advance(p);
-    if (!t) {
+    node->data.decl.type = type;
+    node->data.decl.id = arena_strdup(p->a, node->data.decl.id);
+    if (!node->data.decl.id) {
         return NULL;
     }
 
-    // const Token *ahead = Parser_peek(p);
-    // if (!ahead) {
-    //     return NULL;
-    // }
-
-    if (Parser_check(p, TOK_SEMICOLON)) {
-        node->data.decl.id = arena_strdup(p->a, tokid->lexeme);
-        if (!node->data.decl.id) {
-            return NULL;
-        }
-
-        node->data.decl.init_expr = NULL;
-    }
-
-    if (Parser_check(p, TOK_ASSIGN)) {
+    if (Parser_match(p, TOK_ASSIGN)) {
         ASTNode *expr = ASTNode_parse_expr(p);
         if (!expr) {
             return NULL;
         }
 
         node->data.decl.init_expr = expr;
-
-        if (!Parser_expect(p, TOK_SEMICOLON)) {
+    } else if (Parser_match(p, TOK_LBRACKET)) {
+        const Token *len_tok = Parser_expect(p, TOK_INTEGER);
+        if (!len_tok) {
             return NULL;
         }
-    }
 
-    if (Parser_check(p, TOK_LBRACKET)) {
-        ASTNode *binary = ASTNode_parse_binary(p);
-        if (!binary) {
+        int len;
+        if (!int_from_token(len_tok, &len)) {
             return NULL;
         }
+
+        if (len <= 0) {
+            fprintf(stderr, "%d: %d: array size must be positive\n",
+                    len_tok->line, len_tok->col);
+            return NULL;
+        }
+
+        node->data.decl.arr_len = len;
 
         if (!Parser_expect(p, TOK_RBRACKET)) {
             return NULL;
         }
-
-        if (!Parser_expect(p, TOK_SEMICOLON)) {
-            return NULL;
-        }
-
-        node->data.decl.init_expr = binary;
     }
 
-    node->data.decl.type = type;
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
     return node;
-}
-
-static bool parse_inner_block(Parser *p, ASTNode ***stmts, size_t *n_stmts)
-{
-    const Token *t = Parser_advance(p);
-    if (!t) {
-        return false;
-    }
-
-    ASTNodeVec v;
-    ASTNodeVec_init(&v);
-    ASTNode **arr = NULL;
-
-    while (!Parser_check(p, TOK_RBRACKET)) {
-        t = Parser_advance(p);
-        if (!t) {
-            goto fail;
-        }
-
-        Datatype type;
-        if (datatype_from_token(t->type, &type)) {
-            ASTNode *declaration = ASTNode_parse_declaration(p);
-            if (!declaration || !ASTNodeVec_push(&v, declaration)) {
-                goto fail;
-            }
-
-            continue;
-        }
-
-        // TODO: implement the parse_stmt function
-        // ASTNode *stmt = ASTNode_parse_stmt(p);
-    }
-
-    if (v.len > 0) {
-        arr = arena_array(p->a, ASTNode *, v.len);
-        if (!arr) {
-            goto fail;
-        }
-    }
-
-    memcpy(arr, v.data, v.len * sizeof *arr);
-
-    *stmts = arr;
-    *n_stmts = v.len;
-    ASTNodeVec_deinit(&v);
-
-    return true;
-
-fail:
-    ASTNodeVec_deinit(&v);
-    return false;
 }
 
 static ASTNode *ASTNode_parse_block(Parser *p)
@@ -224,27 +161,62 @@ static ASTNode *ASTNode_parse_block(Parser *p)
         return NULL;
     }
 
-    const Token *t = Parser_peek(p);
-    if (t->type == TOK_LBRACKET) {
+    const Token *open = Parser_expect(p, TOK_LBRACKET);
+    if (!open) {
         return NULL;
     }
 
-    ASTNode *node = ASTNode_new(p, NODE_BLOCK, t);
+    ASTNodeVec v;
+    ASTNodeVec_init(&v);
+
+    for (;;) {
+        const Token *t = Parser_peek(p);
+        if (!t || t->type == EOF) {
+            fprintf(stderr, "%d: %d: unterminated block, expected }\n", t->line,
+                    t->col);
+            goto fail;
+        }
+
+        if (t->type == TOK_RBRACKET) {
+            break;
+        }
+
+        Datatype type;
+        ASTNode *item = ASTNode_parse_declaration(p);
+        // ASTNode *item = datatype_from_token(t->type, &type) ?
+        //                     ASTNode_parse_declaration(p) :
+        //                     ASTNode_parse_statement(p);
+
+        if (!item || !ASTNodeVec_push(&v, item)) {
+            goto fail;
+        }
+    }
+    Parser_advance(p);
+
+    ASTNode *node = ASTNode_new(p, NODE_DECL, open);
     if (!node) {
-        return NULL;
+        goto fail;
     }
 
-    ASTNode **stmts;
-    size_t n_stmts;
+    ASTNode **arr = NULL;
+    if (v.len > 0) {
+        arr = arena_array(p->a, ASTNode *, v.len);
+        if (!arr) {
+            goto fail;
+        }
 
-    if (!parse_inner_block(p, &stmts, &n_stmts)) {
-        return NULL;
+        memcpy(arr, v.data, v.len * sizeof *arr);
     }
 
-    node->data.block.stmts = stmts;
-    node->data.block.n_stmts = n_stmts;
+    node->data.block.stmts = arr;
+    node->data.block.n_stmts = v.len;
 
+    ASTNodeVec_deinit(&v);
     return node;
+
+fail:
+    ASTNodeVec_deinit(&v);
+    return NULL;
 }
 
 static ASTNode *ASTNode_parse_return(Parser *p)
