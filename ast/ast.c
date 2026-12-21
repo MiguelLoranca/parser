@@ -125,6 +125,8 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     const Token *tok = Parser_peek(p);
     DataType type;
     if (!tok || !datatype_from_token(tok->type, &type)) {
+        fprintf(stderr, "[ %d:%d ] expected a type in a parameter list\n",
+                tok->line, tok->col);
         return NULL;
     }
     Parser_advance(p);
@@ -163,7 +165,7 @@ static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
     *params = NULL;
     *n_params = 0;
 
-    if (Parser_check(p, TOK_LPAREN)) {
+    if (Parser_check(p, TOK_RPAREN)) {
         return true;
     }
 
@@ -184,9 +186,9 @@ static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
 
     ASTNode **arr = arena_array(p->a, ASTNode *, v.len);
     if (!arr) {
-        return NULL;
+        goto fail;
     }
-    memcpy(*params, v.data, v.len * sizeof *params);
+    memcpy(arr, v.data, v.len * sizeof *arr);
 
     *params = arr;
     *n_params = v.len;
@@ -397,7 +399,8 @@ static ASTNode *ASTNode_parse_ifstmt(Parser *p)
         return NULL;
     }
 
-    if (Parser_expect(p, TOK_KW_ELSE)) {
+    // TODO: check if without else and  if inside if
+    if (Parser_match(p, TOK_KW_ELSE)) {
         ASTNode *else_branch = ASTNode_parse_statement(p);
         if (!else_branch) {
             return NULL;
