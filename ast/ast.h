@@ -153,6 +153,7 @@ struct ASTNode {
         IfStmt if_stmt;
         ForStmt for_stmt;
         WhileStmt while_stmt;
+        DoWhileStmt do_while_stmt;
     } data;
 };
 

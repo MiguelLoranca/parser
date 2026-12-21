@@ -406,6 +406,42 @@ static ASTNode *ASTNode_parse_do_while(Parser *p)
     if (!t) {
         return NULL;
     }
+
+    ASTNode *body = ASTNode_parse_statement(p);
+    if (!body) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_KW_WHILE)) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *cond = ASTNode_parse_statement(p);
+    if (!cond) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_DO_WHILE, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.do_while_stmt.body = body;
+    node->data.do_while_stmt.cond = cond;
+
+    return node;
 }
 
 static ASTNode *ASTNode_parse_block(Parser *p)
