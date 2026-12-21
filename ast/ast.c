@@ -354,17 +354,12 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     case TOK_KW_DO:
         return ASTNode_parse_do_while(p);
 
-        /*
-         *
-         * keep adding the rest of the statement functions ...
-         *
-         */
-
     default:
         return ASTNode_parse_expr_stmt(p);
     }
 }
 
+// TODO: add support for break; continue; and modulo operator %
 static ASTNode *ASTNode_parse_ifstmt(Parser *p)
 {
     if (!p) {
