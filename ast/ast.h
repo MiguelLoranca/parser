@@ -152,6 +152,7 @@ struct ASTNode {
         Block block;
         IfStmt if_stmt;
         ForStmt for_stmt;
+        WhileStmt while_stmt;
     } data;
 };
 

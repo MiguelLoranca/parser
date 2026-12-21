@@ -17,6 +17,8 @@ static ASTNode *ASTNode_parse_block(Parser *p);
 static ASTNode *ASTNode_parse_ifstmt(Parser *p);
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
 static ASTNode *ASTNode_parse_for(Parser *p);
+static ASTNode *ASTNode_parse_while(Parser *p);
+static ASTNode *ASTNode_parse_do_while(Parser *p);
 
 static ASTNode *ASTNode_parse_return(Parser *p);
 static ASTNode *ASTNode_parse_expr(Parser *p);
@@ -185,6 +187,12 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     case TOK_KW_FOR:
         return ASTNode_parse_for(p);
 
+    case TOK_KW_WHILE:
+        return ASTNode_parse_while(p);
+
+    case TOK_KW_DO:
+        return ASTNode_parse_do_while(p);
+
         /*
          *
          * keep adding the rest of the statement functions ...
@@ -346,6 +354,58 @@ static ASTNode *ASTNode_parse_for(Parser *p)
     node->data.for_stmt.stmt = stmt;
 
     return node;
+}
+
+static ASTNode *ASTNode_parse_while(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_WHILE);
+    if (!t) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *cond = ASTNode_parse_expr(p);
+    if (!cond) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *body = ASTNode_parse_statement(p);
+    if (!body) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_WHILE, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.while_stmt.cond = cond;
+    node->data.while_stmt.body = body;
+
+    return node;
+}
+
+static ASTNode *ASTNode_parse_do_while(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_DO);
+    if (!t) {
+        return NULL;
+    }
 }
 
 static ASTNode *ASTNode_parse_block(Parser *p)
