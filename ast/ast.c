@@ -16,6 +16,9 @@ static ASTNode *ASTNode_parse_block(Parser *p);
 
 static ASTNode *ASTNode_parse_ifstmt(Parser *p);
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
+static ASTNode *ASTNode_parse_for(Parser *p);
+static ASTNode *ASTNode_parse_while(Parser *p);
+static ASTNode *ASTNode_parse_do_while(Parser *p);
 
 static ASTNode *ASTNode_parse_return(Parser *p);
 static ASTNode *ASTNode_parse_expr(Parser *p);
@@ -67,7 +70,7 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
     }
 }
 
-static bool datatype_from_token(const TokenType type, Datatype *dt)
+static bool datatype_from_token(const TokenType type, DataType *dt)
 {
     switch (type) {
     case TOK_KW_INT:
@@ -100,7 +103,7 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
     }
 
     const Token *kw = Parser_peek(p);
-    Datatype type;
+    DataType type;
     if (!kw || !datatype_from_token(kw->type, &type)) {
         return NULL;
     }
@@ -180,6 +183,15 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
 
     case TOK_KW_IF:
         return ASTNode_parse_ifstmt(p);
+
+    case TOK_KW_FOR:
+        return ASTNode_parse_for(p);
+
+    case TOK_KW_WHILE:
+        return ASTNode_parse_while(p);
+
+    case TOK_KW_DO:
+        return ASTNode_parse_do_while(p);
 
         /*
          *
@@ -268,6 +280,173 @@ static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
     return expr;
 }
 
+static bool is_datatype(const TokenType *t)
+{
+    // TODO: if in the future more datatypes are added, add them here
+    return *t == TOK_KW_INT;
+}
+
+static ASTNode *ASTNode_parse_for_init(Parser *p)
+{
+    const Token *t = Parser_peek(p);
+    if (!t) {
+        return NULL;
+    }
+
+    if (is_datatype(&t->type)) {
+        return ASTNode_parse_declaration(p);
+    }
+
+    return ASTNode_parse_expr_stmt(p);
+}
+
+static ASTNode *ASTNode_parse_for(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_FOR);
+    if (!t || !Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *init = NULL;
+    if (!Parser_match(p, TOK_SEMICOLON)) {
+        init = ASTNode_parse_for_init(p);
+        if (!init) {
+            return NULL;
+        }
+    }
+
+    ASTNode *cond = NULL;
+    if (!Parser_check(p, TOK_SEMICOLON)) {
+        cond = ASTNode_parse_expr(p);
+        if (!cond) {
+            return NULL;
+        }
+    }
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    ASTNode *update = NULL;
+    if (!Parser_check(p, TOK_RPAREN)) {
+        update = ASTNode_parse_expr(p);
+        if (!update) {
+            return NULL;
+        }
+    }
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *stmt = ASTNode_parse_statement(p);
+    if (!stmt) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_FOR, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.for_stmt.init = init;
+    node->data.for_stmt.cond = cond;
+    node->data.for_stmt.update = update;
+    node->data.for_stmt.stmt = stmt;
+
+    return node;
+}
+
+static ASTNode *ASTNode_parse_while(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_WHILE);
+    if (!t) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *cond = ASTNode_parse_expr(p);
+    if (!cond) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *body = ASTNode_parse_statement(p);
+    if (!body) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_WHILE, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.while_stmt.cond = cond;
+    node->data.while_stmt.body = body;
+
+    return node;
+}
+
+static ASTNode *ASTNode_parse_do_while(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_DO);
+    if (!t) {
+        return NULL;
+    }
+
+    ASTNode *body = ASTNode_parse_statement(p);
+    if (!body) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_KW_WHILE)) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *cond = ASTNode_parse_expr(p);
+    if (!cond) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_DO_WHILE, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.do_while_stmt.body = body;
+    node->data.do_while_stmt.cond = cond;
+
+    return node;
+}
+
 static ASTNode *ASTNode_parse_block(Parser *p)
 {
     if (!p) {
@@ -294,7 +473,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             break;
         }
 
-        Datatype type;
+        DataType type;
         ASTNode *item = NULL;
 
         if (datatype_from_token(t->type, &type)) {
@@ -653,12 +832,8 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
     if (t->type == TOK_INTEGER) {
         Parser_advance(p);
 
-        errno = 0;
-        char *end = NULL;
-        long v = strtol(t->lexeme, &end, 10);
-        if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
-            fprintf(stderr, "%d:%d: invalid integer literal\n", t->line,
-                    t->col);
+        int literal;
+        if (!int_from_token(t, &literal)) {
             return NULL;
         }
 
@@ -667,7 +842,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
             return NULL;
         }
 
-        node->data.literal = (int)v;
+        node->data.literal = literal;
         return node;
     }
 

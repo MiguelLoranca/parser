@@ -22,6 +22,9 @@ typedef enum {
     NODE_BLOCK,
     NODE_DECL,
     NODE_IF,
+    NODE_FOR,
+    NODE_WHILE,
+    NODE_DO_WHILE,
     NODE_EMPTY,
 } NodeKind;
 
@@ -55,8 +58,10 @@ typedef enum {
 
 typedef enum {
     TYPE_INT,
+
+    // TODO: put this in a RetDataType maybe
     TYPE_VOID,
-} Datatype;
+} DataType;
 
 typedef struct ASTNode ASTNode;
 
@@ -95,7 +100,7 @@ typedef struct {
 } Ret;
 
 typedef struct {
-    Datatype type;
+    DataType type;
     char *id;
     ASTNode *init_expr;
     size_t arr_len;
@@ -111,6 +116,24 @@ typedef struct {
     ASTNode **stmts;
     size_t n_stmts;
 } Block;
+
+typedef struct {
+    ASTNode *init;
+    ASTNode *cond;
+    ASTNode *update;
+    // TODO: rename stmt to body
+    ASTNode *stmt;
+} ForStmt;
+
+typedef struct {
+    ASTNode *cond;
+    ASTNode *body;
+} WhileStmt;
+
+typedef struct {
+    ASTNode *body;
+    ASTNode *cond;
+} DoWhileStmt;
 
 struct ASTNode {
     NodeKind kind;
@@ -130,6 +153,9 @@ struct ASTNode {
         Decl decl;
         Block block;
         IfStmt if_stmt;
+        ForStmt for_stmt;
+        WhileStmt while_stmt;
+        DoWhileStmt do_while_stmt;
     } data;
 };
 

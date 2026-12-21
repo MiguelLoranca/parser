@@ -4,7 +4,7 @@ this file is just a list to keep track of how many rules have been implementede
 
 [ ] <function>    ::= <return_type> ID "(" <params> ")" <block>
 [ ] <return_type> ::= <datatype> | "void"
-[ ] <datatype>    ::= "int"
+[X] <datatype>    ::= "int"
 [ ] <params>      ::= "void" | <param> { "," <param> }
 [ ] <param>       ::= <datatype> ID [ "[" "]" ]
 
@@ -12,14 +12,14 @@ this file is just a list to keep track of how many rules have been implementede
                     | <datatype> ID "[" INT_LITERAL "]" ";"
 
 [X] <block>       ::= "{" { <declaration> | <statement> } "}"
-[...] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
-                           X                                               X            X
+[X] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
+                           X        X      X       X           X            X            X
 
 [X] <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
-[ ] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
-[ ] <while>       ::= "while" "(" <expr> ")" <statement>
-[ ] <do-while>    ::= "do" <statement> "while" "(" <expr> ")" ";"
-[ ] <for_init>    ::= <declaration> | <expr_stmt>
+[X] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
+[X] <while>       ::= "while" "(" <expr> ")" <statement>
+[X] <do-while>    ::= "do" <statement> "while" "(" <expr> ")" ";"
+[X] <for_init>    ::= <declaration> | <expr_stmt>
 [X] <expr_stmt>   ::= [ <expr> ] ";"
 [X] <return>      ::= "return" [ <expr> ] ";"
 
