@@ -23,6 +23,8 @@ typedef enum {
     NODE_DECL,
     NODE_IF,
     NODE_FOR,
+    NODE_WHILE,
+    NODE_DO_WHILE,
     NODE_EMPTY,
 } NodeKind;
 
@@ -117,8 +119,19 @@ typedef struct {
     ASTNode *init;
     ASTNode *cond;
     ASTNode *update;
+    // TODO: rename stmt to body
     ASTNode *stmt;
 } ForStmt;
+
+typedef struct {
+    ASTNode *cond;
+    ASTNode *body;
+} WhileStmt;
+
+typedef struct {
+    ASTNode *body;
+    ASTNode *cond;
+} DoWhileStmt;
 
 struct ASTNode {
     NodeKind kind;

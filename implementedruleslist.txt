@@ -16,10 +16,10 @@ this file is just a list to keep track of how many rules have been implementede
                            X                                               X            X
 
 [X] <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
-[ ] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
+[X] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
 [ ] <while>       ::= "while" "(" <expr> ")" <statement>
 [ ] <do-while>    ::= "do" <statement> "while" "(" <expr> ")" ";"
-[ ] <for_init>    ::= <declaration> | <expr_stmt>
+[X] <for_init>    ::= <declaration> | <expr_stmt>
 [X] <expr_stmt>   ::= [ <expr> ] ";"
 [X] <return>      ::= "return" [ <expr> ] ";"
 
