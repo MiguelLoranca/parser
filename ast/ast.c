@@ -129,7 +129,8 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     }
     Parser_advance(p);
 
-    if (!Parser_expect(p, TOK_IDENTIFIER)) {
+    const Token *tok_id = Parser_expect(p, TOK_IDENTIFIER);
+    if (!tok_id) {
         return NULL;
     }
 
@@ -149,7 +150,7 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     }
 
     node->data.param.type = type;
-    node->data.param.id = arena_strdup(p->a, tok->lexeme);
+    node->data.param.id = arena_strdup(p->a, tok_id->lexeme);
     if (!node->data.param.id) {
         return NULL;
     }
@@ -159,9 +160,14 @@ static ASTNode *ASTNode_parse_param(Parser *p)
 
 static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
 {
+    *params = NULL;
+    *n_params = 0;
+
+    if (Parser_check(p, TOK_LPAREN)) {
+        return true;
+    }
+
     if (Parser_check(p, TOK_KW_VOID)) {
-        *params = NULL;
-        *n_params = 0;
         Parser_advance(p);
         return true;
     }
@@ -174,12 +180,16 @@ static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
         if (!param || !ASTNodeVec_push(&v, param)) {
             goto fail;
         }
+    } while (Parser_match(p, TOK_COMMA));
 
-        Parser_advance(p);
-    } while (Parser_check(p, TOK_COMMA));
-
-    *params = arena_array(p->a, ASTNode *, v.len);
+    ASTNode **arr = arena_array(p->a, ASTNode *, v.len);
+    if (!arr) {
+        return NULL;
+    }
     memcpy(*params, v.data, v.len * sizeof *params);
+
+    *params = arr;
+    *n_params = v.len;
 
     ASTNodeVec_deinit(&v);
     return true;
@@ -215,6 +225,10 @@ static ASTNode *ASTNode_parse_function(Parser *p)
     size_t n_params = 0;
 
     if (!parse_params(p, &params, &n_params)) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
         return NULL;
     }
 
@@ -1085,7 +1099,7 @@ AST *AST_parse(Parser *p)
     p->a = &ast->ast_arena;
 
     // TEMPORARY: the root will be <program> once functions exist
-    ast->root = ASTNode_parse_block(p);
+    ast->root = ASTNode_parse_function(p);
     if (!ast->root) {
         AST_deinit(&ast);
         return NULL;

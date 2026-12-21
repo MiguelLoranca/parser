@@ -4,10 +4,9 @@
 #include "../utils/arena.h"
 
 #include "genccontainer_vector.h"
-#include "../lexer/include/lexer/token.h"
-#include "../lexer/include/lexer/token_arr.h"
 #include "../parser/parser.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 
 typedef enum {
@@ -60,9 +59,6 @@ typedef enum {
 
 typedef enum {
     TYPE_INT,
-
-    // TODO: put this in a RetDataType maybe
-    TYPE_VOID,
 } DataType;
 
 typedef enum {
@@ -142,6 +138,8 @@ typedef struct {
 } DoWhileStmt;
 
 typedef struct {
+    // TODO: add a field to check if an argument is an array
+    // bool is_arr;
     DataType type;
     char *id;
 } Param;
