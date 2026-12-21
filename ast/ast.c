@@ -421,7 +421,7 @@ static ASTNode *ASTNode_parse_do_while(Parser *p)
         return NULL;
     }
 
-    ASTNode *cond = ASTNode_parse_statement(p);
+    ASTNode *cond = ASTNode_parse_expr(p);
     if (!cond) {
         return NULL;
     }
