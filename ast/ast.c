@@ -330,10 +330,10 @@ static ASTNode *ASTNode_parse_for(Parser *p)
         return NULL;
     }
 
-    ASTNode *update = NULL;
+    ASTNode *step = NULL;
     if (!Parser_check(p, TOK_RPAREN)) {
-        update = ASTNode_parse_expr(p);
-        if (!update) {
+        step = ASTNode_parse_expr(p);
+        if (!step) {
             return NULL;
         }
     }
@@ -341,8 +341,8 @@ static ASTNode *ASTNode_parse_for(Parser *p)
         return NULL;
     }
 
-    ASTNode *stmt = ASTNode_parse_statement(p);
-    if (!stmt) {
+    ASTNode *body = ASTNode_parse_statement(p);
+    if (!body) {
         return NULL;
     }
 
@@ -353,8 +353,8 @@ static ASTNode *ASTNode_parse_for(Parser *p)
 
     node->data.for_stmt.init = init;
     node->data.for_stmt.cond = cond;
-    node->data.for_stmt.update = update;
-    node->data.for_stmt.stmt = stmt;
+    node->data.for_stmt.step = step;
+    node->data.for_stmt.body = body;
 
     return node;
 }

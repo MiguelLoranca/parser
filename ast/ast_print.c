@@ -183,8 +183,8 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         // init, cond and step may each be NULL, as in for (;;)
         print_node(s->init, "init", out, prefix, false);
         print_node(s->cond, "cond", out, prefix, false);
-        print_node(s->update, "step", out, prefix, false);
-        print_node(s->stmt, "body", out, prefix, true);
+        print_node(s->step, "step", out, prefix, false);
+        print_node(s->body, "body", out, prefix, true);
         break;
     }
     case NODE_WHILE: {

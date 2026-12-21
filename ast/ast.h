@@ -120,9 +120,8 @@ typedef struct {
 typedef struct {
     ASTNode *init;
     ASTNode *cond;
-    ASTNode *update;
-    // TODO: rename stmt to body
-    ASTNode *stmt;
+    ASTNode *step;
+    ASTNode *body;
 } ForStmt;
 
 typedef struct {
