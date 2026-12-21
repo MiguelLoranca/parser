@@ -152,7 +152,7 @@ typedef struct {
     ASTNode **params;
     size_t n_params;
     ASTNode *body;
-} Function;
+} FnDecl;
 
 struct ASTNode {
     NodeKind kind;
@@ -177,7 +177,7 @@ struct ASTNode {
         DoWhileStmt do_while_stmt;
 
         Param param;
-        Function fn;
+        FnDecl fn;
     } data;
 };
 
