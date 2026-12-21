@@ -2,18 +2,18 @@ this file is just a list to keep track of how many rules have been implementede
 
 [ ] <program>     ::= { <function> | <declaration> }
 
-[ ] <function>    ::= <return_type> ID "(" <params> ")" <block>
-[ ] <return_type> ::= <datatype> | "void"
+[X] <function>    ::= <return_type> ID "(" <params> ")" <block>
+[X] <return_type> ::= <datatype> | "void"
 [X] <datatype>    ::= "int"
-[ ] <params>      ::= "void" | <param> { "," <param> }
-[ ] <param>       ::= <datatype> ID [ "[" "]" ]
+[X] <params>      ::= "void" | <param> { "," <param> }
+[X] <param>       ::= <datatype> ID [ "[" "]" ]
 
 [X] <declaration> ::= <datatype> ID [ "=" <expr> ] ";"
                     | <datatype> ID "[" INT_LITERAL "]" ";"
 
 [X] <block>       ::= "{" { <declaration> | <statement> } "}"
 [X] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
-                           X        X      X       X           X            X            X
+                         X        X      X       X           X            X            X
 
 [X] <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 [X] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>

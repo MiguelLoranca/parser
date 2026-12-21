@@ -57,6 +57,26 @@ static const char *unary_op_to_str(UnaryOp op)
     return "?";
 }
 
+static const char *ret_type_to_str(RetType t)
+{
+    switch (t) {
+    case RET_INT:
+        return "int";
+    case RET_VOID:
+        return "void";
+    }
+    return "?";
+}
+
+static const char *data_type_to_str(DataType t)
+{
+    switch (t) {
+    case TYPE_INT:
+        return "int";
+    }
+    return "?";
+}
+
 static void print_node(const ASTNode *n, const char *label, FILE *out,
                        const char *prefix, bool is_last);
 
@@ -112,6 +132,14 @@ static void print_header(const ASTNode *n, FILE *out)
         break;
     case NODE_IF:
         fputs("If", out);
+        break;
+    case NODE_PARAM:
+        fprintf(out, "Param(%s %s)", data_type_to_str(n->data.param.type),
+                n->data.param.id);
+        break;
+    case NODE_FUNCTION:
+        fprintf(out, "Function(%s %s)", ret_type_to_str(n->data.fn.ret_type),
+                n->data.fn.id);
         break;
     }
     fprintf(out, "  @%d:%d", n->line, n->col);
@@ -201,6 +229,16 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         print_node(s->cond, "cond", out, prefix, true);
         break;
     }
+    case NODE_PARAM:
+        break;
+    case NODE_FUNCTION:
+        for (size_t i = 0; i < n->data.fn.n_params; i++) {
+            char label[32];
+            snprintf(label, sizeof label, "param %zu", i);
+            print_node(n->data.fn.params[i], label, out, prefix, false);
+        }
+        print_node(n->data.fn.body, "body", out, prefix, true);
+        break;
     case NODE_EMPTY:
         break;
     }

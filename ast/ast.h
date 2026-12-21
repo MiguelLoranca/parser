@@ -4,10 +4,9 @@
 #include "../utils/arena.h"
 
 #include "genccontainer_vector.h"
-#include "../lexer/include/lexer/token.h"
-#include "../lexer/include/lexer/token_arr.h"
 #include "../parser/parser.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 
 typedef enum {
@@ -25,6 +24,8 @@ typedef enum {
     NODE_FOR,
     NODE_WHILE,
     NODE_DO_WHILE,
+    NODE_PARAM,
+    NODE_FUNCTION,
     NODE_EMPTY,
 } NodeKind;
 
@@ -58,10 +59,12 @@ typedef enum {
 
 typedef enum {
     TYPE_INT,
-
-    // TODO: put this in a RetDataType maybe
-    TYPE_VOID,
 } DataType;
+
+typedef enum {
+    RET_INT,
+    RET_VOID,
+} RetType;
 
 typedef struct ASTNode ASTNode;
 
@@ -134,6 +137,21 @@ typedef struct {
     ASTNode *cond;
 } DoWhileStmt;
 
+typedef struct {
+    // TODO: add a field to check if an argument is an array
+    // bool is_arr;
+    DataType type;
+    char *id;
+} Param;
+
+typedef struct {
+    RetType ret_type;
+    char *id;
+    ASTNode **params;
+    size_t n_params;
+    ASTNode *body;
+} FnDecl;
+
 struct ASTNode {
     NodeKind kind;
     int line;
@@ -155,6 +173,9 @@ struct ASTNode {
         ForStmt for_stmt;
         WhileStmt while_stmt;
         DoWhileStmt do_while_stmt;
+
+        Param param;
+        FnDecl fn;
     } data;
 };
 
