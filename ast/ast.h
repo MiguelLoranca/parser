@@ -129,7 +129,7 @@ struct ASTNode {
         Ret ret;
         Decl decl;
         Block block;
-        IfStmt ifstmt;
+        IfStmt if_stmt;
     } data;
 };
 

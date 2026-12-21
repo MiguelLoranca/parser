@@ -101,6 +101,9 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_EMPTY:
         fputs("Empty", out);
         break;
+    case NODE_IF:
+        fputs("If", out);
+        break;
     }
     fprintf(out, "  @%d:%d", n->line, n->col);
 }
@@ -158,6 +161,14 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
                        i == n->data.block.n_stmts - 1);
         }
         break;
+    case NODE_IF: {
+        const IfStmt *s = &n->data.if_stmt;
+        print_node(s->condition, "cond", out, prefix, false);
+        print_node(s->then_branch, "then", out, prefix, s->else_branch == NULL);
+        print_node(s->else_branch, "else", out, prefix,
+                   true); // no-op when NULL
+        break;
+    }
     case NODE_EMPTY:
         break;
     }

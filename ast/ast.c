@@ -232,11 +232,11 @@ static ASTNode *ASTNode_parse_ifstmt(Parser *p)
             return NULL;
         }
 
-        node->data.ifstmt.else_branch = else_branch;
+        node->data.if_stmt.else_branch = else_branch;
     }
 
-    node->data.ifstmt.then_branch = then_branch;
-    node->data.ifstmt.condition = condition;
+    node->data.if_stmt.then_branch = then_branch;
+    node->data.if_stmt.condition = condition;
 
     return node;
 }
