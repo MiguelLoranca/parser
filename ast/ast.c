@@ -832,12 +832,8 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
     if (t->type == TOK_INTEGER) {
         Parser_advance(p);
 
-        errno = 0;
-        char *end = NULL;
-        long v = strtol(t->lexeme, &end, 10);
-        if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
-            fprintf(stderr, "%d:%d: invalid integer literal\n", t->line,
-                    t->col);
+        int literal;
+        if (!int_from_token(t, &literal)) {
             return NULL;
         }
 
@@ -846,7 +842,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
             return NULL;
         }
 
-        node->data.literal = (int)v;
+        node->data.literal = literal;
         return node;
     }
 
