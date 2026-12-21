@@ -13,6 +13,8 @@
 static ASTNode *ASTNode_parse_statement(Parser *p);
 static ASTNode *ASTNode_parse_declaration(Parser *p);
 static ASTNode *ASTNode_parse_block(Parser *p);
+
+static ASTNode *ASTNode_parse_ifstmt(Parser *p);
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
 
 static ASTNode *ASTNode_parse_return(Parser *p);
@@ -176,6 +178,9 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     case TOK_KW_RETURN:
         return ASTNode_parse_return(p);
 
+    case TOK_KW_IF:
+        return ASTNode_parse_ifstmt(p);
+
         /*
          *
          * keep adding the rest of the statement functions ...
@@ -185,6 +190,55 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     default:
         return ASTNode_parse_expr_stmt(p);
     }
+}
+
+static ASTNode *ASTNode_parse_ifstmt(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_IF);
+    if (!t) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *condition = ASTNode_parse_expr(p);
+    if (!condition) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *then_branch = ASTNode_parse_statement(p);
+    if (!then_branch) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_IF, t);
+    if (!node) {
+        return NULL;
+    }
+
+    if (Parser_expect(p, TOK_KW_ELSE)) {
+        ASTNode *else_branch = ASTNode_parse_statement(p);
+        if (!else_branch) {
+            return NULL;
+        }
+
+        node->data.ifstmt.else_branch = else_branch;
+    }
+
+    node->data.ifstmt.then_branch = then_branch;
+    node->data.ifstmt.condition = condition;
+
+    return node;
 }
 
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p)

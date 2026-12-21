@@ -13,6 +13,7 @@ this file is just a list to keep track of how many rules have been implementede
 
 [X] <block>       ::= "{" { <declaration> | <statement> } "}"
 [...] <statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
+                           X                                               X            X
 
 [ ] <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 [ ] <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
