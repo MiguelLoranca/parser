@@ -288,7 +288,7 @@ static bool is_datatype(const TokenType *t)
 
 static ASTNode *ASTNode_parse_for_init(Parser *p)
 {
-    const Token *t = Parser_advance(p);
+    const Token *t = Parser_peek(p);
     if (!t) {
         return NULL;
     }
@@ -300,7 +300,6 @@ static ASTNode *ASTNode_parse_for_init(Parser *p)
     return ASTNode_parse_expr_stmt(p);
 }
 
-// TODO: theres a bug with for (;;)
 static ASTNode *ASTNode_parse_for(Parser *p)
 {
     if (!p) {
@@ -308,33 +307,36 @@ static ASTNode *ASTNode_parse_for(Parser *p)
     }
 
     const Token *t = Parser_expect(p, TOK_KW_FOR);
-    if (!t) {
+    if (!t || !Parser_expect(p, TOK_LPAREN)) {
         return NULL;
     }
 
-    if (!Parser_expect(p, TOK_LPAREN)) {
-        return NULL;
+    ASTNode *init = NULL;
+    if (!Parser_match(p, TOK_SEMICOLON)) {
+        init = ASTNode_parse_for_init(p);
+        if (!init) {
+            return NULL;
+        }
     }
 
-    ASTNode *for_init = ASTNode_parse_for_init(p);
-    if (!for_init) {
-        return NULL;
+    ASTNode *cond = NULL;
+    if (!Parser_check(p, TOK_SEMICOLON)) {
+        cond = ASTNode_parse_expr(p);
+        if (!cond) {
+            return NULL;
+        }
     }
-
-    ASTNode *cond = ASTNode_parse_expr(p);
-    if (!cond) {
-        return NULL;
-    }
-
     if (!Parser_expect(p, TOK_SEMICOLON)) {
         return NULL;
     }
 
-    ASTNode *update = ASTNode_parse_expr(p);
-    if (!update) {
-        return NULL;
+    ASTNode *update = NULL;
+    if (!Parser_check(p, TOK_RPAREN)) {
+        update = ASTNode_parse_expr(p);
+        if (!update) {
+            return NULL;
+        }
     }
-
     if (!Parser_expect(p, TOK_RPAREN)) {
         return NULL;
     }
@@ -349,7 +351,7 @@ static ASTNode *ASTNode_parse_for(Parser *p)
         return NULL;
     }
 
-    node->data.for_stmt.init = for_init;
+    node->data.for_stmt.init = init;
     node->data.for_stmt.cond = cond;
     node->data.for_stmt.update = update;
     node->data.for_stmt.stmt = stmt;
