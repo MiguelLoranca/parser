@@ -283,7 +283,7 @@ static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
 static bool is_datatype(const TokenType *t)
 {
     // TODO: if in the future more datatypes are added, add them here
-    return t == TOK_KW_INT;
+    return *t == TOK_KW_INT;
 }
 
 static ASTNode *ASTNode_parse_for_init(Parser *p)
@@ -300,6 +300,7 @@ static ASTNode *ASTNode_parse_for_init(Parser *p)
     return ASTNode_parse_expr_stmt(p);
 }
 
+// TODO: theres a bug with for (;;)
 static ASTNode *ASTNode_parse_for(Parser *p)
 {
     if (!p) {
