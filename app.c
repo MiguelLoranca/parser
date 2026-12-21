@@ -23,7 +23,6 @@ int main(int argc, char **argv)
     AST *ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
-        Parser_deinit(&p);
         return 1;
     }
 

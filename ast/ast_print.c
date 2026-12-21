@@ -88,6 +88,22 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_INDEX:
         fputs("Index", out);
         break;
+    case NODE_DECL:
+        fprintf(out, "Decl(int %s", n->data.decl.id);
+        if (n->data.decl.arr_len > 0) {
+            fprintf(out, "[%zu]", n->data.decl.arr_len);
+        }
+        fputc(')', out);
+        break;
+    case NODE_BLOCK:
+        fputs("Block", out);
+        break;
+    case NODE_EMPTY:
+        fputs("Empty", out);
+        break;
+    case NODE_IF:
+        fputs("If", out);
+        break;
     }
     fprintf(out, "  @%d:%d", n->line, n->col);
 }
@@ -134,6 +150,27 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         }
         break;
     }
+    case NODE_DECL:
+        if (n->data.decl.init_expr) {
+            print_node(n->data.decl.init_expr, "init", out, prefix, true);
+        }
+        break;
+    case NODE_BLOCK:
+        for (size_t i = 0; i < n->data.block.n_stmts; i++) {
+            print_node(n->data.block.stmts[i], NULL, out, prefix,
+                       i == n->data.block.n_stmts - 1);
+        }
+        break;
+    case NODE_IF: {
+        const IfStmt *s = &n->data.if_stmt;
+        print_node(s->condition, "cond", out, prefix, false);
+        print_node(s->then_branch, "then", out, prefix, s->else_branch == NULL);
+        print_node(s->else_branch, "else", out, prefix,
+                   true); // no-op when NULL
+        break;
+    }
+    case NODE_EMPTY:
+        break;
     }
 }
 
