@@ -63,6 +63,11 @@ typedef enum {
     TYPE_VOID,
 } DataType;
 
+typedef enum {
+    RET_INT,
+    RET_VOID,
+} RetType;
+
 typedef struct ASTNode ASTNode;
 
 VEC_DEFINE(ASTNode *, ASTNodeVec)
@@ -133,6 +138,18 @@ typedef struct {
     ASTNode *body;
     ASTNode *cond;
 } DoWhileStmt;
+
+typedef struct {
+    DataType type;
+    char *id;
+} Param;
+
+typedef struct {
+    RetType ret_type;
+    char *id;
+    ASTNode **params;
+    ASTNode *body;
+} Function;
 
 struct ASTNode {
     NodeKind kind;

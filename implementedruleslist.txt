@@ -3,7 +3,7 @@ this file is just a list to keep track of how many rules have been implementede
 [ ] <program>     ::= { <function> | <declaration> }
 
 [ ] <function>    ::= <return_type> ID "(" <params> ")" <block>
-[ ] <return_type> ::= <datatype> | "void"
+[X] <return_type> ::= <datatype> | "void"
 [X] <datatype>    ::= "int"
 [ ] <params>      ::= "void" | <param> { "," <param> }
 [ ] <param>       ::= <datatype> ID [ "[" "]" ]
