@@ -22,6 +22,7 @@ typedef enum {
     NODE_BLOCK,
     NODE_DECL,
     NODE_IF,
+    NODE_FOR,
     NODE_EMPTY,
 } NodeKind;
 
@@ -112,6 +113,13 @@ typedef struct {
     size_t n_stmts;
 } Block;
 
+typedef struct {
+    ASTNode *init;
+    ASTNode *cond;
+    ASTNode *update;
+    ASTNode *stmt;
+} ForStmt;
+
 struct ASTNode {
     NodeKind kind;
     int line;
@@ -130,6 +138,7 @@ struct ASTNode {
         Decl decl;
         Block block;
         IfStmt if_stmt;
+        ForStmt for_stmt;
     } data;
 };
 

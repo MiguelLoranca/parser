@@ -101,6 +101,9 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_EMPTY:
         fputs("Empty", out);
         break;
+    case NODE_FOR:
+        fputs("For", out);
+        break;
     case NODE_IF:
         fputs("If", out);
         break;
@@ -167,6 +170,15 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         print_node(s->then_branch, "then", out, prefix, s->else_branch == NULL);
         print_node(s->else_branch, "else", out, prefix,
                    true); // no-op when NULL
+        break;
+    }
+    case NODE_FOR: {
+        const ForStmt *s = &n->data.for_stmt;
+        // init, cond and step may each be NULL, as in for (;;)
+        print_node(s->init, "init", out, prefix, false);
+        print_node(s->cond, "cond", out, prefix, false);
+        print_node(s->update, "step", out, prefix, false);
+        print_node(s->stmt, "body", out, prefix, true);
         break;
     }
     case NODE_EMPTY:

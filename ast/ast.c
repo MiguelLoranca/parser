@@ -16,6 +16,7 @@ static ASTNode *ASTNode_parse_block(Parser *p);
 
 static ASTNode *ASTNode_parse_ifstmt(Parser *p);
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
+static ASTNode *ASTNode_parse_for(Parser *p);
 
 static ASTNode *ASTNode_parse_return(Parser *p);
 static ASTNode *ASTNode_parse_expr(Parser *p);
@@ -181,6 +182,9 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     case TOK_KW_IF:
         return ASTNode_parse_ifstmt(p);
 
+    case TOK_KW_FOR:
+        return ASTNode_parse_for(p);
+
         /*
          *
          * keep adding the rest of the statement functions ...
@@ -266,6 +270,82 @@ static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
     }
 
     return expr;
+}
+
+static bool is_datatype(const TokenType *t)
+{
+    // TODO: if in the future more datatypes are added, add them here
+    return t == TOK_KW_INT;
+}
+
+static ASTNode *ASTNode_parse_for_init(Parser *p)
+{
+    const Token *t = Parser_advance(p);
+    if (!t) {
+        return NULL;
+    }
+
+    if (is_datatype(&t->type)) {
+        return ASTNode_parse_declaration(p);
+    }
+
+    return ASTNode_parse_expr_stmt(p);
+}
+
+static ASTNode *ASTNode_parse_for(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *t = Parser_expect(p, TOK_KW_FOR);
+    if (!t) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *for_init = ASTNode_parse_for_init(p);
+    if (!for_init) {
+        return NULL;
+    }
+
+    ASTNode *cond = ASTNode_parse_expr(p);
+    if (!cond) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    ASTNode *update = ASTNode_parse_expr(p);
+    if (!update) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_RPAREN)) {
+        return NULL;
+    }
+
+    ASTNode *stmt = ASTNode_parse_statement(p);
+    if (!stmt) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_FOR, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.for_stmt.init = for_init;
+    node->data.for_stmt.cond = cond;
+    node->data.for_stmt.update = update;
+    node->data.for_stmt.stmt = stmt;
+
+    return node;
 }
 
 static ASTNode *ASTNode_parse_block(Parser *p)
