@@ -70,7 +70,7 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
     }
 }
 
-static bool datatype_from_token(const TokenType type, Datatype *dt)
+static bool datatype_from_token(const TokenType type, DataType *dt)
 {
     switch (type) {
     case TOK_KW_INT:
@@ -103,7 +103,7 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
     }
 
     const Token *kw = Parser_peek(p);
-    Datatype type;
+    DataType type;
     if (!kw || !datatype_from_token(kw->type, &type)) {
         return NULL;
     }
@@ -473,7 +473,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             break;
         }
 
-        Datatype type;
+        DataType type;
         ASTNode *item = NULL;
 
         if (datatype_from_token(t->type, &type)) {

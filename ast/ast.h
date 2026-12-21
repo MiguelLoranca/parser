@@ -58,8 +58,10 @@ typedef enum {
 
 typedef enum {
     TYPE_INT,
+
+    // TODO: put this in a RetDataType maybe
     TYPE_VOID,
-} Datatype;
+} DataType;
 
 typedef struct ASTNode ASTNode;
 
@@ -98,7 +100,7 @@ typedef struct {
 } Ret;
 
 typedef struct {
-    Datatype type;
+    DataType type;
     char *id;
     ASTNode *init_expr;
     size_t arr_len;

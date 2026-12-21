@@ -4,7 +4,7 @@ this file is just a list to keep track of how many rules have been implementede
 
 [ ] <function>    ::= <return_type> ID "(" <params> ")" <block>
 [ ] <return_type> ::= <datatype> | "void"
-[ ] <datatype>    ::= "int"
+[X] <datatype>    ::= "int"
 [ ] <params>      ::= "void" | <param> { "," <param> }
 [ ] <param>       ::= <datatype> ID [ "[" "]" ]
 
