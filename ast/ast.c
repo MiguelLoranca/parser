@@ -10,17 +10,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static ASTNode *ASTNode_parse_statement(Parser *p);
+static ASTNode *ASTNode_parse_function(Parser *p);
+
 static ASTNode *ASTNode_parse_declaration(Parser *p);
+
 static ASTNode *ASTNode_parse_block(Parser *p);
+static ASTNode *ASTNode_parse_statement(Parser *p);
 
 static ASTNode *ASTNode_parse_ifstmt(Parser *p);
-static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
 static ASTNode *ASTNode_parse_for(Parser *p);
 static ASTNode *ASTNode_parse_while(Parser *p);
 static ASTNode *ASTNode_parse_do_while(Parser *p);
-
+static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
 static ASTNode *ASTNode_parse_return(Parser *p);
+
 static ASTNode *ASTNode_parse_expr(Parser *p);
 static ASTNode *ASTNode_parse_binary(Parser *p);
 static ASTNode *ASTNode_parse_unary(Parser *p);
@@ -70,11 +73,28 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
     }
 }
 
+// TODO: rename to data_type
 static bool datatype_from_token(const TokenType type, DataType *dt)
 {
     switch (type) {
     case TOK_KW_INT:
         *dt = TYPE_INT;
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+static bool ret_type_from_token(const TokenType type, RetType *rt)
+{
+    switch (type) {
+    case TOK_KW_INT:
+        *rt = RET_INT;
+        return true;
+
+    case TOK_KW_VOID:
+        *rt = RET_VOID;
         return true;
 
     default:
@@ -94,6 +114,131 @@ static bool int_from_token(const Token *t, int *out)
 
     *out = (int)v;
     return true;
+}
+
+static ASTNode *ASTNode_parse_param(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *tok = Parser_peek(p);
+    DataType type;
+    if (!tok || !datatype_from_token(tok->type, &type)) {
+        return NULL;
+    }
+    Parser_advance(p);
+
+    if (!Parser_expect(p, TOK_IDENTIFIER)) {
+        return NULL;
+    }
+
+    if (Parser_check(p, TOK_LBRACKET)) {
+        if (!Parser_expect(p, TOK_LBRACKET)) {
+            return NULL;
+        }
+
+        if (!Parser_expect(p, TOK_RBRACKET)) {
+            return NULL;
+        }
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_PARAM, tok);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.param.type = type;
+    node->data.param.id = arena_strdup(p->a, tok->lexeme);
+    if (!node->data.param.id) {
+        return NULL;
+    }
+
+    return node;
+}
+
+static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
+{
+    if (Parser_check(p, TOK_KW_VOID)) {
+        *params = NULL;
+        *n_params = 0;
+        Parser_advance(p);
+        return true;
+    }
+
+    ASTNodeVec v;
+    ASTNodeVec_init(&v);
+
+    do {
+        ASTNode *param = ASTNode_parse_param(p);
+        if (!param || !ASTNodeVec_push(&v, param)) {
+            goto fail;
+        }
+
+        Parser_advance(p);
+    } while (Parser_check(p, TOK_COMMA));
+
+    *params = arena_array(p->a, ASTNode *, v.len);
+    memcpy(*params, v.data, v.len * sizeof *params);
+
+    ASTNodeVec_deinit(&v);
+    return true;
+
+fail:
+    ASTNodeVec_deinit(&v);
+    return false;
+}
+
+static ASTNode *ASTNode_parse_function(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    RetType ret_type;
+    const Token *t = Parser_peek(p);
+    if (!t || !ret_type_from_token(t->type, &ret_type)) {
+        return NULL;
+    }
+    Parser_advance(p);
+
+    const Token *id_tok = Parser_expect(p, TOK_IDENTIFIER);
+    if (!id_tok) {
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_LPAREN)) {
+        return NULL;
+    }
+
+    ASTNode **params = NULL;
+    size_t n_params = 0;
+
+    if (!parse_params(p, &params, &n_params)) {
+        return NULL;
+    }
+
+    ASTNode *body = ASTNode_parse_block(p);
+    if (!body) {
+        return NULL;
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_FUNCTION, t);
+    if (!node) {
+        return NULL;
+    }
+
+    node->data.fn.body = body;
+    node->data.fn.params = params;
+    node->data.fn.n_params = n_params;
+    node->data.fn.ret_type = ret_type;
+
+    node->data.fn.id = arena_strdup(p->a, id_tok->lexeme);
+    if (!node->data.fn.id) {
+        return NULL;
+    }
+
+    return node;
 }
 
 static ASTNode *ASTNode_parse_declaration(Parser *p)

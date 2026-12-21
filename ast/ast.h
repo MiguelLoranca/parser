@@ -25,6 +25,8 @@ typedef enum {
     NODE_FOR,
     NODE_WHILE,
     NODE_DO_WHILE,
+    NODE_PARAM,
+    NODE_FUNCTION,
     NODE_EMPTY,
 } NodeKind;
 
@@ -148,6 +150,7 @@ typedef struct {
     RetType ret_type;
     char *id;
     ASTNode **params;
+    size_t n_params;
     ASTNode *body;
 } Function;
 
@@ -172,6 +175,9 @@ struct ASTNode {
         ForStmt for_stmt;
         WhileStmt while_stmt;
         DoWhileStmt do_while_stmt;
+
+        Param param;
+        Function fn;
     } data;
 };
 
