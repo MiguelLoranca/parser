@@ -55,8 +55,7 @@ expr        = binary [ assign_op expr ] ;
 assign_op   = "=" | "+=" | "-=" ;
 
 binary      = unary { binary_op unary } ;   (* see the precedence table *)
-unary       = "-" unary | postfix ;
-postfix     = primary [ "++" | "--" ] ;
+unary       = "-" unary | primary [ "++" | "--" ] ;
 
 primary     = INTEGER
             | "(" expr ")"
@@ -121,4 +120,4 @@ src/              parser.c, ast.c, ast_print.c, arena.c
 lexer/            lexer sub-project (builds liblexer.a)
 app.c             entry point
 grammar.txt       grammar notes
-```
+`````
