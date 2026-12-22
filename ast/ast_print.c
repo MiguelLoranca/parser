@@ -141,6 +141,9 @@ static void print_header(const ASTNode *n, FILE *out)
         fprintf(out, "Function(%s %s)", ret_type_to_str(n->data.fn.ret_type),
                 n->data.fn.id);
         break;
+    case NODE_PROGRAM:
+        fputs("Program", out);
+        break;
     }
     fprintf(out, "  @%d:%d", n->line, n->col);
 }
@@ -238,6 +241,12 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
             print_node(n->data.fn.params[i], label, out, prefix, false);
         }
         print_node(n->data.fn.body, "body", out, prefix, true);
+        break;
+    case NODE_PROGRAM:
+        for (size_t i = 0; i < n->data.program.n_items; i++) {
+            print_node(n->data.program.items[i], NULL, out, prefix,
+                       i == n->data.program.n_items - 1);
+        }
         break;
     case NODE_EMPTY:
         break;

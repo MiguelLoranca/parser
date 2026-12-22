@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static ASTNode *ASTNode_parse_program(Parser *p);
+
 static ASTNode *ASTNode_parse_function(Parser *p);
 
 static ASTNode *ASTNode_parse_declaration(Parser *p);
@@ -108,7 +110,7 @@ static bool int_from_token(const Token *t, int *out)
     char *end = NULL;
     long v = strtol(t->lexeme, &end, 10);
     if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
-        fprintf(stderr, "%d:%d: invalid integer literal\n", t->line, t->col);
+        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
         return false;
     }
 
@@ -199,6 +201,83 @@ static bool parse_params(Parser *p, ASTNode ***params, size_t *n_params)
 fail:
     ASTNodeVec_deinit(&v);
     return false;
+}
+
+static bool is_function_start(Parser *p)
+{
+    const Token *ty = Parser_peek_ahead(p, 0);
+    const Token *id = Parser_peek_ahead(p, 1);
+    const Token *lparen = Parser_peek_ahead(p, 2);
+    RetType unused;
+
+    if (!ty || !id || !lparen) {
+        return false;
+    }
+
+    if (ty->type == ret_type_from_token(ty->type, &unused) &&
+        id->type == TOK_IDENTIFIER && lparen->type == TOK_LPAREN) {
+        return true;
+    }
+
+    return false;
+}
+
+static ASTNode *ASTNode_parse_program(Parser *p)
+{
+    if (!p) {
+        return NULL;
+    }
+
+    const Token *start = Parser_peek(p);
+    if (!start) {
+        return NULL;
+    }
+
+    ASTNodeVec v;
+    ASTNodeVec_init(&v);
+
+    for (;;) {
+        const Token *cur = Parser_peek(p);
+        if (!cur || cur->type == TOK_EOF) {
+            break;
+        }
+
+        ASTNode *item = NULL;
+        if (is_function_start(p)) {
+            item = ASTNode_parse_function(p);
+        } else {
+            item = ASTNode_parse_declaration(p);
+        }
+
+        if (!item || !ASTNodeVec_push(&v, item)) {
+            goto fail;
+        }
+    }
+
+    ASTNode **items = NULL;
+    if (v.len > 0) {
+        items = arena_array(p->a, ASTNode *, v.len);
+        if (!items) {
+            goto fail;
+        }
+
+        memcpy(items, v.data, v.len * sizeof *items);
+    }
+
+    ASTNode *node = ASTNode_new(p, NODE_PROGRAM, start);
+    if (!node) {
+        goto fail;
+    }
+
+    node->data.program.items = items;
+    node->data.program.n_items = v.len;
+
+    ASTNodeVec_deinit(&v);
+    return node;
+
+fail:
+    ASTNodeVec_deinit(&v);
+    return NULL;
 }
 
 static ASTNode *ASTNode_parse_function(Parser *p)
@@ -305,7 +384,7 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
         }
 
         if (len <= 0) {
-            fprintf(stderr, "%d: %d: array size must be positive\n",
+            fprintf(stderr, "[ %d:%d ] array size must be positive\n",
                     len_tok->line, len_tok->col);
             return NULL;
         }
@@ -621,7 +700,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
     for (;;) {
         const Token *t = Parser_peek(p);
         if (!t || t->type == TOK_EOF) {
-            fprintf(stderr, "%d: %d: unterminated block, expected }\n",
+            fprintf(stderr, "[ %d:%d ] unterminated block, expected }\n",
                     open->line, open->col);
             goto fail;
         }
@@ -723,7 +802,7 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
     }
 
     if (!is_node_left_val(lhs)) {
-        fprintf(stderr, "%d: %d: left side of assignment is not assignable\n",
+        fprintf(stderr, "[ %d:%d ] left side of assignment is not assignable\n",
                 lhs->line, lhs->col);
         return NULL;
     }
@@ -912,7 +991,7 @@ static ASTNode *ASTNode_parse_unary(Parser *p)
         }
 
         if (!is_node_left_val(primary)) {
-            fprintf(stderr, "%d: %d: operand of ++/-- is not assignable\n",
+            fprintf(stderr, "[ %d:%d ] operand of ++/-- is not assignable\n",
                     op->line, op->col);
             return NULL;
         }
@@ -1077,7 +1156,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         return id;
     }
 
-    fprintf(stderr, "%d: %d: Unexpected token in expression\n", t->line,
+    fprintf(stderr, "[ %d:%d ] Unexpected token in expression\n", t->line,
             t->col);
     return NULL;
 }
@@ -1097,7 +1176,7 @@ AST *AST_parse(Parser *p)
     p->a = &ast->ast_arena;
 
     // TEMPORARY: the root will be <program> once functions exist
-    ast->root = ASTNode_parse_function(p);
+    ast->root = ASTNode_parse_program(p);
     if (!ast->root) {
         AST_deinit(&ast);
         return NULL;
@@ -1105,7 +1184,7 @@ AST *AST_parse(Parser *p)
 
     if (!Parser_check(p, TOK_EOF)) {
         const Token *t = Parser_peek(p);
-        fprintf(stderr, "%d:%d: unexpected token after end of input\n",
+        fprintf(stderr, "[ %d:%d ] unexpected token after end of input\n",
                 t ? t->line : -1, t ? t->col : -1);
         AST_deinit(&ast);
         return NULL;

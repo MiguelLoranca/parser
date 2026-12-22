@@ -26,6 +26,7 @@ typedef enum {
     NODE_DO_WHILE,
     NODE_PARAM,
     NODE_FUNCTION,
+    NODE_PROGRAM,
     NODE_EMPTY,
 } NodeKind;
 
@@ -121,6 +122,11 @@ typedef struct {
 } Block;
 
 typedef struct {
+    ASTNode **items;
+    size_t n_items;
+} Program;
+
+typedef struct {
     ASTNode *init;
     ASTNode *cond;
     ASTNode *step;
@@ -176,6 +182,8 @@ struct ASTNode {
 
         Param param;
         FnDecl fn;
+
+        Program program;
     } data;
 };
 

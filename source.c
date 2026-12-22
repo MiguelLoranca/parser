@@ -1,13 +1,10 @@
-int not_main()
+int add(int n1, int n2)
 {
-    int i = 0;
-    while (i < 10) {
-        if (i == 5) {
-            i += 3;
-        } else if (i == 0) {
-            i += 2;
-        }
-        i++;
-    }
+    return n1 + n2;
+}
+
+int main(void)
+{
+    add(2, 8);
     return 0;
 }
