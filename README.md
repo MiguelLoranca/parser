@@ -1,6 +1,6 @@
 # parser
 
-A parser for a subset of C, written in C11. It takes the tokens produced by the [lexer](lexer/), builds an **Abstract Syntax Tree (AST)** and prints it.
+A parser for a subset of C, written in C11. It takes the tokens produced by the [lexer](lexer/), builds an **Abstract Syntax Tree (AST)**
 
 All AST nodes, child arrays and identifier strings live in an **arena allocator**, so the whole tree is released at once with `AST_deinit`.
 
