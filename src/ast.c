@@ -1,7 +1,7 @@
-#include "ast.h"
+#include "parser/ast.h"
 
-#include "../parser/parser.h"
-#include "../utils/arena.h"
+#include "parser/parser.h"
+#include "utils/arena.h"
 #include "lexer/token.h"
 
 #include <string.h>

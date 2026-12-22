@@ -1,9 +1,10 @@
 #ifndef PARSER_H
 #define PARSER_H
 
-#include "../lexer/include/lexer/token_arr.h"
-#include "../lexer/include/lexer/lexer.h"
-#include "../utils/arena.h"
+#include "lexer/token_arr.h"
+#include "lexer/lexer.h"
+
+#include "utils/arena.h"
 
 #include <stdbool.h>
 #include <stddef.h>

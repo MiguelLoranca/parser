@@ -1,4 +1,4 @@
-#include "ast.h"
+#include "parser/ast.h"
 
 static const char *binary_op_to_str(BinaryOp op)
 {

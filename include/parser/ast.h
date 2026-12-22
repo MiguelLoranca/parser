@@ -1,10 +1,10 @@
 #ifndef AST_H
 #define AST_H
 
-#include "../utils/arena.h"
+#include "utils/arena.h"
 
-#include "genccontainer_vector.h"
-#include "../parser/parser.h"
+#include "utils/genccontainer_vector.h"
+#include "parser/parser.h"
 
 #include <stdbool.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
-#include "parser.h"
-#include "../lexer/include/lexer/lexer.h"
+#include "parser/parser.h"
+#include "lexer/lexer.h"
 
 #include <stdio.h>
 #include <stdbool.h>
