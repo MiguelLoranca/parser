@@ -110,8 +110,6 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    (void)token_arr_println(lexer_tokens(p.lexer));
-
     AST *ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
@@ -148,12 +146,38 @@ static const char *resolve_path(const int argc, char **argv)
 ```c
 int total = 0;
 
-int sum(int n) {
+int sum(int n)
+{
     for (int i = 0; i < n; i++) {
         total += i;
     }
     return total;
 }
+```
+
+For this input, `AST_print` shows the following tree. Each node ends with its `@line:column`.
+
+```text
+Program  @1:1
+├── Decl(int total)  @1:5
+│   └── init: Int(0)  @1:13
+└── Function(int sum)  @3:1
+    ├── param 0: Param(int n)  @3:9
+    └── body: Block  @4:1
+        ├── For  @5:5
+        │   ├── init: Decl(int i)  @5:14
+        │   │   └── init: Int(0)  @5:18
+        │   ├── cond: Binary(<)  @5:23
+        │   │   ├── lhs: Id(i)  @5:21
+        │   │   └── rhs: Id(n)  @5:25
+        │   ├── step: Unary(post++)  @5:29
+        │   │   └── Id(i)  @5:28
+        │   └── body: Block  @5:33
+        │       └── Assign(+=)  @6:15
+        │           ├── target: Id(total)  @6:9
+        │           └── value: Id(i)  @6:18
+        └── Return  @8:5
+            └── Id(total)  @8:12
 ```
 
 ## Build and run

@@ -18,8 +18,6 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    (void)token_arr_println(lexer_tokens(p.lexer));
-
     AST *ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
