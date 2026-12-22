@@ -75,8 +75,7 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
     }
 }
 
-// TODO: rename to data_type
-static bool datatype_from_token(const TokenType type, DataType *dt)
+static bool data_type_from_token(const TokenType type, DataType *dt)
 {
     switch (type) {
     case TOK_KW_INT:
@@ -125,8 +124,12 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     }
 
     const Token *tok = Parser_peek(p);
+    if (!tok) {
+        return NULL;
+    }
+
     DataType type;
-    if (!tok || !datatype_from_token(tok->type, &type)) {
+    if (!data_type_from_token(tok->type, &type)) {
         fprintf(stderr, "[ %d:%d ] expected a type in a parameter list\n",
                 tok->line, tok->col);
         return NULL;
@@ -214,12 +217,8 @@ static bool is_function_start(Parser *p)
         return false;
     }
 
-    if (ty->type == ret_type_from_token(ty->type, &unused) &&
-        id->type == TOK_IDENTIFIER && lparen->type == TOK_LPAREN) {
-        return true;
-    }
-
-    return false;
+    return ret_type_from_token(ty->type, &unused) &&
+           id->type == TOK_IDENTIFIER && lparen->type == TOK_LPAREN;
 }
 
 static ASTNode *ASTNode_parse_program(Parser *p)
@@ -288,7 +287,12 @@ static ASTNode *ASTNode_parse_function(Parser *p)
 
     RetType ret_type;
     const Token *t = Parser_peek(p);
+
     if (!t || !ret_type_from_token(t->type, &ret_type)) {
+        if (t) {
+            fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
+                    t->line, t->col);
+        }
         return NULL;
     }
     Parser_advance(p);
@@ -344,7 +348,11 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
 
     const Token *kw = Parser_peek(p);
     DataType type;
-    if (!kw || !datatype_from_token(kw->type, &type)) {
+    if (!kw || !data_type_from_token(kw->type, &type)) {
+        if (kw) {
+            fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
+                    kw->line, kw->col);
+        }
         return NULL;
     }
     Parser_advance(p);
@@ -473,7 +481,6 @@ static ASTNode *ASTNode_parse_ifstmt(Parser *p)
         return NULL;
     }
 
-    // TODO: check if without else and  if inside if
     if (Parser_match(p, TOK_KW_ELSE)) {
         ASTNode *else_branch = ASTNode_parse_statement(p);
         if (!else_branch) {
@@ -516,12 +523,6 @@ static ASTNode *ASTNode_parse_expr_stmt(Parser *p)
     return expr;
 }
 
-static bool is_datatype(const TokenType *t)
-{
-    // TODO: if in the future more datatypes are added, add them here
-    return *t == TOK_KW_INT;
-}
-
 static ASTNode *ASTNode_parse_for_init(Parser *p)
 {
     const Token *t = Parser_peek(p);
@@ -529,7 +530,8 @@ static ASTNode *ASTNode_parse_for_init(Parser *p)
         return NULL;
     }
 
-    if (is_datatype(&t->type)) {
+    DataType unused;
+    if (data_type_from_token(t->type, &unused)) {
         return ASTNode_parse_declaration(p);
     }
 
@@ -709,10 +711,10 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             break;
         }
 
-        DataType type;
+        DataType unused;
         ASTNode *item = NULL;
 
-        if (datatype_from_token(t->type, &type)) {
+        if (data_type_from_token(t->type, &unused)) {
             item = ASTNode_parse_declaration(p);
         } else {
             item = ASTNode_parse_statement(p);
@@ -1175,7 +1177,6 @@ AST *AST_parse(Parser *p)
     // saving a reference to the arena in the ast
     p->a = &ast->ast_arena;
 
-    // TEMPORARY: the root will be <program> once functions exist
     ast->root = ASTNode_parse_program(p);
     if (!ast->root) {
         AST_deinit(&ast);

@@ -1,10 +1,26 @@
-int add(int n1, int n2)
+int g;
+int arr[10];
+
+int add(int a, int b)
 {
-    return n1 + n2;
+    return a + b * 2;
 }
 
-int main(void)
+void run(void)
 {
-    add(2, 8);
-    return 0;
+    int i = 0;
+    for (;;) {
+        i++;
+    }
+    while (i < 10) {
+        i += 1;
+    }
+    do {
+        i--;
+    } while (i > 0);
+    if (i == 0) {
+        arr[0] = add(1, 2);
+    } else {
+        ;
+    }
 }
