@@ -18,7 +18,7 @@ void run(void)
     do {
         i--;
     } while (i > 0);
-    if (i == 0) {
+    if (i % 2 == 0) {
         arr[0] = add(1, 2);
     } else {
         ;

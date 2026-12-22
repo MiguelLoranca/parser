@@ -840,7 +840,7 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
  *    == !=       |   1
  *    < > <= >=   |   2
  *    + -         |   3
- *    * /         |   4
+ *    * / %       |   4
  */
 static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
                                       int *prec)
@@ -893,6 +893,11 @@ static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
 
     case TOK_SLASH:
         *op = BINOP_SLASH;
+        *prec = 4;
+        return true;
+
+    case TOK_MODULO:
+        *op = BINOP_MOD;
         *prec = 4;
         return true;
 

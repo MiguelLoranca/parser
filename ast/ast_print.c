@@ -23,6 +23,8 @@ static const char *binary_op_to_str(BinaryOp op)
         return "*";
     case BINOP_SLASH:
         return "/";
+    case BINOP_MOD:
+        return "%";
     case BINOP_INVALID:
         break;
     }

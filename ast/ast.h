@@ -42,6 +42,7 @@ typedef enum {
     BINOP_MINUS,
     BINOP_STAR,
     BINOP_SLASH,
+    BINOP_MOD,
     BINOP_INVALID,
 } BinaryOp;
 
