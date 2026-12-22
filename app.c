@@ -1,7 +1,7 @@
 #include <lexer/lexer.h>
 
 #include "parser/parser.h"
-#include "ast/ast.h"
+#include "parser/ast.h"
 
 #include <lexer/token_arr.h>
 #include <stdio.h>

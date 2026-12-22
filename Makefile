@@ -1,6 +1,6 @@
 CC       = cc
 CFLAGS   = -std=c11 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined
-CPPFLAGS = -I$(LEXER)/include -MMD -MP
+CPPFLAGS = -Iinclude -I$(LEXER)/include -MMD -MP
 LDFLAGS  = -fsanitize=address,undefined
 
 LEXER    = lexer
@@ -9,7 +9,7 @@ OBJDIR   = $(BUILD)/obj
 TARGET   = $(BUILD)/parser
 LEXERLIB = $(LEXER)/build/liblexer.a
 
-SRCS = app.c ast/ast.c parser/parser.c utils/arena.c ast/ast_print.c
+SRCS = app.c $(wildcard src/*.c)
 OBJS = $(SRCS:%.c=$(OBJDIR)/%.o)
 DEPS = $(OBJS:.o=.d)
 
