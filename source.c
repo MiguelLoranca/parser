@@ -1,26 +1,9 @@
-int g;
-int arr[10];
+int total = 0;
 
-int add(int a, int b)
+int sum(int n)
 {
-    return a + b * 2;
-}
-
-void run(void)
-{
-    int i = 0;
-    for (;;) {
-        i++;
+    for (int i = 0; i < n; i++) {
+        total += i;
     }
-    while (i < 10) {
-        i += 1;
-    }
-    do {
-        i--;
-    } while (i > 0);
-    if (i % 2 == 0) {
-        arr[0] = add(1, 2);
-    } else {
-        ;
-    }
+    return total;
 }
