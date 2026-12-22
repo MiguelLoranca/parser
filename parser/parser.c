@@ -78,11 +78,11 @@ const Token *Parser_expect(Parser *p, TokenType type)
 
     const Token *t = Parser_peek(p);
     if (!t) {
-        fprintf(stderr, "parse error at %d:%d: unexpected token\n", -1, -1);
+        fprintf(stderr, "parse error at [ %d:%d ] unexpected token\n", -1, -1);
         return NULL;
     }
 
-    fprintf(stderr, "parse error at %d:%d: unexpected token\n", t->line,
+    fprintf(stderr, "parse error at [ %d:%d ] unexpected token\n", t->line,
             t->col);
 
     return NULL;

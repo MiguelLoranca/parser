@@ -1,13 +1,26 @@
-int not_main()
+int g;
+int arr[10];
+
+int add(int a, int b)
+{
+    return a + b * 2;
+}
+
+void run(void)
 {
     int i = 0;
-    while (i < 10) {
-        if (i == 5) {
-            i += 3;
-        } else if (i == 0) {
-            i += 2;
-        }
+    for (;;) {
         i++;
     }
-    return 0;
+    while (i < 10) {
+        i += 1;
+    }
+    do {
+        i--;
+    } while (i > 0);
+    if (i == 0) {
+        arr[0] = add(1, 2);
+    } else {
+        ;
+    }
 }
