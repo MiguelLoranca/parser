@@ -3,8 +3,8 @@
 #include "parser/parser.h"
 #include "utils/arena.h"
 #include "lexer/token.h"
-#include "token_convert.h"
-#include "parser_internal.h"
+#include "parser/token_convert.h"
+#include "parser/parser_internal.h"
 
 #include <stdio.h>
 #include <stdlib.h>
