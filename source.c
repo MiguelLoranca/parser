@@ -10,5 +10,7 @@ int sum(int n)
     float pi = 3.14;
     unsigned short int age = 8;
 
+    double e = 3.33;
+
     return total;
 }

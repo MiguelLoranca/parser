@@ -63,7 +63,8 @@ static void print_type(DataType t, FILE *out)
 {
     static const char *names[] = {
         [TYPE_INT] = "int",   [TYPE_CHAR] = "char",   [TYPE_SHORT] = "short",
-        [TYPE_LONG] = "long", [TYPE_FLOAT] = "float", [TYPE_VOID] = "void",
+        [TYPE_LONG] = "long", [TYPE_FLOAT] = "float", [TYPE_DOUBLE] = "double",
+        [TYPE_VOID] = "void",
     };
     fprintf(out, "%s%s", t.is_unsigned ? "unsigned " : "", names[t.base]);
 }

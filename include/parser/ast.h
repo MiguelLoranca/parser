@@ -67,6 +67,7 @@ typedef enum {
     TYPE_SHORT,
     TYPE_LONG,
     TYPE_FLOAT,
+    TYPE_DOUBLE,
     TYPE_VOID,
 } BaseType;
 
@@ -173,7 +174,7 @@ struct ASTNode {
     union {
         // primary
         long i_lit;
-        float f_lit;
+        double f_lit; // float and double literals
         char c_lit;
         char *id;
 

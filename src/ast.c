@@ -107,6 +107,9 @@ static size_t scan_type(const Parser *p, size_t n, DataType *out)
     case TOK_KW_FLOAT:
         base = TYPE_FLOAT;
         break;
+    case TOK_KW_DOUBLE:
+        base = TYPE_DOUBLE;
+        break;
     case TOK_KW_VOID:
         base = TYPE_VOID;
         break;
@@ -128,7 +131,8 @@ static size_t scan_type(const Parser *p, size_t n, DataType *out)
         }
     }
 
-    if (has_sign && (base == TYPE_FLOAT || base == TYPE_VOID)) {
+    if (has_sign &&
+        (base == TYPE_FLOAT || base == TYPE_DOUBLE || base == TYPE_VOID)) {
         return 0;
     }
 
@@ -171,13 +175,18 @@ static bool long_from_token(const Token *t, long *out)
     return true;
 }
 
-static bool float_from_token(const Token *t, float *out)
+static bool float_from_token(const Token *t, double *out)
 {
     errno = 0;
     char *end = NULL;
-    float v = strtof(t->lexeme, &end);
-    if (errno == ERANGE || end == t->lexeme || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid float literal\n", t->line, t->col);
+    double v = strtod(t->lexeme, &end);
+    bool ok = errno != ERANGE && end != t->lexeme;
+    if (ok && (*end == 'f' || *end == 'F')) {
+        end++;
+    }
+    if (!ok || *end != '\0') {
+        fprintf(stderr, "[ %d:%d ] invalid floating literal\n", t->line,
+                t->col);
         return false;
     }
 
@@ -1156,7 +1165,7 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
     if (t->type == TOK_FLOAT) {
         Parser_advance(p);
 
-        float lit;
+        double lit;
         if (!float_from_token(t, &lit)) {
             return NULL;
         }
