@@ -3,7 +3,6 @@
 
 #include <stdio.h>
 #include <stdbool.h>
-#include <stddef.h>
 
 int Parser_init(Parser *p, const char *src_path)
 {

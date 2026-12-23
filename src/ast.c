@@ -3,9 +3,9 @@
 #include "parser/parser.h"
 #include "utils/arena.h"
 #include "lexer/token.h"
+#include "token_convert.h"
+#include "parser_internal.h"
 
-#include <errno.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,150 +48,6 @@ static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
     node->col = t->col;
 
     return node;
-}
-
-static bool is_node_left_val(const ASTNode *n)
-{
-    return n->kind == NODE_ID || n->kind == NODE_INDEX;
-}
-
-static bool assop_from_token(const TokenType type, AssignOp *op)
-{
-    switch (type) {
-    case TOK_ASSIGN:
-        *op = ASSOP_ASSIGN;
-        return true;
-
-    case TOK_ADD_ASSIGN:
-        *op = ASSOP_ADD_ASSIGN;
-        return true;
-
-    case TOK_SUB_ASSIGN:
-        *op = ASSOP_SUB_ASSIGN;
-        return true;
-
-    default:
-        return false;
-    }
-}
-
-// Reads a type starting n tokens ahead. Returns its length in tokens, 0 if none.
-static size_t scan_type(const Parser *p, size_t n, DataType *out)
-{
-    size_t i = n;
-    const Token *t = Parser_peek_ahead(p, i);
-    bool has_sign = false;
-    bool is_unsigned = false;
-
-    if (t && (t->type == TOK_KW_SIGNED || t->type == TOK_KW_UNSIGNED)) {
-        has_sign = true;
-        is_unsigned = t->type == TOK_KW_UNSIGNED;
-        t = Parser_peek_ahead(p, ++i);
-    }
-
-    BaseType base = TYPE_INT; // plain "unsigned" means unsigned int
-    bool has_base = true;
-    switch (t ? t->type : TOK_EOF) {
-    case TOK_KW_INT:
-        base = TYPE_INT;
-        break;
-    case TOK_KW_CHAR:
-        base = TYPE_CHAR;
-        break;
-    case TOK_KW_SHORT:
-        base = TYPE_SHORT;
-        break;
-    case TOK_KW_LONG:
-        base = TYPE_LONG;
-        break;
-    case TOK_KW_FLOAT:
-        base = TYPE_FLOAT;
-        break;
-    case TOK_KW_DOUBLE:
-        base = TYPE_DOUBLE;
-        break;
-    case TOK_KW_VOID:
-        base = TYPE_VOID;
-        break;
-    default:
-        has_base = false;
-        break;
-    }
-
-    if (has_base) {
-        i++;
-    } else if (!has_sign) {
-        return 0;
-    }
-
-    if (base == TYPE_SHORT || base == TYPE_LONG) { // "short int", "long int"
-        t = Parser_peek_ahead(p, i);
-        if (t && t->type == TOK_KW_INT) {
-            i++;
-        }
-    }
-
-    if (has_sign &&
-        (base == TYPE_FLOAT || base == TYPE_DOUBLE || base == TYPE_VOID)) {
-        return 0;
-    }
-
-    *out = (DataType){ .base = base, .is_unsigned = is_unsigned };
-    return i - n;
-}
-
-static bool parse_type(Parser *p, DataType *out)
-{
-    size_t len = scan_type(p, 0, out);
-    p->tok_pos += len;
-    return len > 0;
-}
-
-static bool int_from_token(const Token *t, int *out)
-{
-    errno = 0;
-    char *end = NULL;
-    long v = strtol(t->lexeme, &end, 10);
-    if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
-        return false;
-    }
-
-    *out = (int)v;
-    return true;
-}
-
-static bool long_from_token(const Token *t, long *out)
-{
-    errno = 0;
-    char *end = NULL;
-    long v = strtol(t->lexeme, &end, 10);
-    if (errno == ERANGE || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
-        return false;
-    }
-
-    *out = v;
-    return true;
-}
-
-static bool float_from_token(const Token *t, double *out)
-{
-    errno = 0;
-    char *end = NULL;
-    double v = strtod(t->lexeme, &end);
-    bool ok = errno != ERANGE && end != t->lexeme;
-    if (ok && (*end == 'f' || *end == 'F')) {
-        end++;
-    }
-    if (!ok || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid floating literal\n", t->line,
-                t->col);
-        return false;
-    }
-
-    *out = v;
-    return true;
 }
 
 static ASTNode *ASTNode_parse_param(Parser *p)
@@ -858,6 +714,11 @@ static ASTNode *ASTNode_parse_return(Parser *p)
     return node;
 }
 
+static bool is_node_left_val(const ASTNode *n)
+{
+    return n->kind == NODE_ID || n->kind == NODE_INDEX;
+}
+
 static ASTNode *ASTNode_parse_expr(Parser *p)
 {
     if (!p) {
@@ -898,85 +759,6 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
     node->data.assign.op = op;
 
     return node;
-}
-
-/*
- * Precedence climbing table
- * we check if the token is a binary operator and its precedence.
- * The equivalent of the TokenType to BinaryOp is stored in op and 
- * its precedence in prec.
- * If the TokenType is not a binary operator it returns false
- * The lower the precedence the less important the operator is
- * The higher the precedence is the more important the operator is
- *
- *    operator    |   precedence
- *    == !=       |   1
- *    < > <= >=   |   2
- *    + -         |   3
- *    * / %       |   4
- */
-static bool binop_precedence_climbing(const TokenType type, BinaryOp *op,
-                                      int *prec)
-{
-    switch (type) {
-    case TOK_EQ:
-        *op = BINOP_EQ;
-        *prec = 1;
-        return true;
-
-    case TOK_NOT_EQ:
-        *op = BINOP_NOT_EQ;
-        *prec = 1;
-        return true;
-
-    case TOK_LESS:
-        *op = BINOP_LESS;
-        *prec = 2;
-        return true;
-
-    case TOK_GREATER:
-        *op = BINOP_GREATER;
-        *prec = 2;
-        return true;
-
-    case TOK_LESS_EQ:
-        *op = BINOP_LESS_EQ;
-        *prec = 2;
-        return true;
-
-    case TOK_GREATER_EQ:
-        *op = BINOP_GREATER_EQ;
-        *prec = 2;
-        return true;
-
-    case TOK_PLUS:
-        *op = BINOP_PLUS;
-        *prec = 3;
-        return true;
-
-    case TOK_MINUS:
-        *op = BINOP_MINUS;
-        *prec = 3;
-        return true;
-
-    case TOK_STAR:
-        *op = BINOP_STAR;
-        *prec = 4;
-        return true;
-
-    case TOK_SLASH:
-        *op = BINOP_SLASH;
-        *prec = 4;
-        return true;
-
-    case TOK_MODULO:
-        *op = BINOP_MOD;
-        *prec = 4;
-        return true;
-
-    default:
-        return false;
-    }
 }
 
 static ASTNode *_parse_binary_prec(Parser *p, int lowest_prec_allowed)
