@@ -11,6 +11,8 @@
 
 typedef enum {
     NODE_INT,
+    NODE_FLOAT,
+    NODE_CHAR,
     NODE_ID,
     NODE_UNARY,
     NODE_BINARY,
@@ -61,12 +63,17 @@ typedef enum {
 
 typedef enum {
     TYPE_INT,
-} DataType;
+    TYPE_CHAR,
+    TYPE_SHORT,
+    TYPE_LONG,
+    TYPE_FLOAT,
+    TYPE_VOID,
+} BaseType;
 
-typedef enum {
-    RET_INT,
-    RET_VOID,
-} RetType;
+typedef struct {
+    BaseType base;
+    bool is_unsigned;
+} DataType;
 
 typedef struct ASTNode ASTNode;
 
@@ -152,7 +159,7 @@ typedef struct {
 } Param;
 
 typedef struct {
-    RetType ret_type;
+    DataType ret_type;
     char *id;
     ASTNode **params;
     size_t n_params;
@@ -165,7 +172,9 @@ struct ASTNode {
     int col;
     union {
         // primary
-        int literal;
+        long i_lit;
+        float f_lit;
+        char c_lit;
         char *id;
 
         Unary unary;

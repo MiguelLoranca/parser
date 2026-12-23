@@ -59,24 +59,13 @@ static const char *unary_op_to_str(UnaryOp op)
     return "?";
 }
 
-static const char *ret_type_to_str(RetType t)
+static void print_type(DataType t, FILE *out)
 {
-    switch (t) {
-    case RET_INT:
-        return "int";
-    case RET_VOID:
-        return "void";
-    }
-    return "?";
-}
-
-static const char *data_type_to_str(DataType t)
-{
-    switch (t) {
-    case TYPE_INT:
-        return "int";
-    }
-    return "?";
+    static const char *names[] = {
+        [TYPE_INT] = "int",   [TYPE_CHAR] = "char",   [TYPE_SHORT] = "short",
+        [TYPE_LONG] = "long", [TYPE_FLOAT] = "float", [TYPE_VOID] = "void",
+    };
+    fprintf(out, "%s%s", t.is_unsigned ? "unsigned " : "", names[t.base]);
 }
 
 static void print_node(const ASTNode *n, const char *label, FILE *out,
@@ -87,7 +76,13 @@ static void print_header(const ASTNode *n, FILE *out)
 {
     switch (n->kind) {
     case NODE_INT:
-        fprintf(out, "Int(%d)", n->data.literal);
+        fprintf(out, "Int(%ld)", n->data.i_lit);
+        break;
+    case NODE_FLOAT:
+        fprintf(out, "Float(%g)", n->data.f_lit);
+        break;
+    case NODE_CHAR:
+        fprintf(out, "Char(%c)", n->data.c_lit);
         break;
     case NODE_ID:
         fprintf(out, "Id(%s)", n->data.id);
@@ -111,7 +106,9 @@ static void print_header(const ASTNode *n, FILE *out)
         fputs("Index", out);
         break;
     case NODE_DECL:
-        fprintf(out, "Decl(int %s", n->data.decl.id);
+        fputs("Decl(", out);
+        print_type(n->data.decl.type, out);
+        fprintf(out, " %s", n->data.decl.id);
         if (n->data.decl.arr_len > 0) {
             fprintf(out, "[%zu]", n->data.decl.arr_len);
         }
@@ -136,12 +133,14 @@ static void print_header(const ASTNode *n, FILE *out)
         fputs("If", out);
         break;
     case NODE_PARAM:
-        fprintf(out, "Param(%s %s)", data_type_to_str(n->data.param.type),
-                n->data.param.id);
+        fputs("Param(", out);
+        print_type(n->data.param.type, out);
+        fprintf(out, " %s)", n->data.param.id);
         break;
     case NODE_FUNCTION:
-        fprintf(out, "Function(%s %s)", ret_type_to_str(n->data.fn.ret_type),
-                n->data.fn.id);
+        fputs("Function(", out);
+        print_type(n->data.fn.ret_type, out);
+        fprintf(out, " %s)", n->data.fn.id);
         break;
     case NODE_PROGRAM:
         fputs("Program", out);
@@ -154,6 +153,8 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
 {
     switch (n->kind) {
     case NODE_INT:
+    case NODE_FLOAT:
+    case NODE_CHAR:
     case NODE_ID:
         break;
 

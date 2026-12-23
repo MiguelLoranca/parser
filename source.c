@@ -5,5 +5,10 @@ int sum(int n)
     for (int i = 0; i < n; i++) {
         total += i;
     }
+
+    char letter = 'e';
+    float pi = 3.14;
+    unsigned short int age = 8;
+
     return total;
 }

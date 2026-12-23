@@ -10,7 +10,17 @@ Notation { x } = zero or more
 
 <function>    ::= <return_type> ID "(" <params> ")" <block>
 <return_type> ::= <datatype> | "void"
-<datatype>    ::= "int"
+
+<datatype>    ::= [ <sign> ] "char"
+                | [ <sign> ] "short" [ "int" ]
+                | [ <sign> ] "int"
+                | [ <sign> ] "long" [ "long" ] [ "int" ]
+                | <sign>
+                | "float"
+                | [ "long" ] "double"
+                | "_Bool"
+<sign>        ::= "signed" | "unsigned"
+
 <params>      ::= "void" | <param> { "," <param> }
 <param>       ::= <datatype> ID [ "[" "]" ]
 
@@ -31,13 +41,14 @@ Notation { x } = zero or more
 <expr>        ::= <binary> [ <assign_op> <expr> ]
 <binary>      ::= <unary> { <binary_op> <unary> }
 <unary>       ::= "-" <unary> | <primary> [ "++" | "--" ]
-<primary>     ::= INT_LITERAL
+<primary>     ::= <literal>
                 | "(" <expr> ")"
                 | ID [ "[" <expr> "]" | "(" [ <args> ] ")" ]
+<literal>     ::= INT_LITERAL | FLOAT_LITERAL | CHAR_LITERAL
 <args>        ::= <expr> { "," <expr> }
 
 <assign_op>   ::= "=" | "+=" | "-="
-<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/"
+<binary_op>   ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "+" | "-" | "*" | "/" | "%"
 
 ---------------------------
 perators    |   Precedence

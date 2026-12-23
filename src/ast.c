@@ -4,11 +4,11 @@
 #include "utils/arena.h"
 #include "lexer/token.h"
 
-#include <string.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static ASTNode *ASTNode_parse_program(Parser *p);
 
@@ -75,32 +75,72 @@ static bool assop_from_token(const TokenType type, AssignOp *op)
     }
 }
 
-static bool data_type_from_token(const TokenType type, DataType *dt)
+// Reads a type starting n tokens ahead. Returns its length in tokens, 0 if none.
+static size_t scan_type(const Parser *p, size_t n, DataType *out)
 {
-    switch (type) {
-    case TOK_KW_INT:
-        *dt = TYPE_INT;
-        return true;
+    size_t i = n;
+    const Token *t = Parser_peek_ahead(p, i);
+    bool has_sign = false;
+    bool is_unsigned = false;
 
-    default:
-        return false;
+    if (t && (t->type == TOK_KW_SIGNED || t->type == TOK_KW_UNSIGNED)) {
+        has_sign = true;
+        is_unsigned = t->type == TOK_KW_UNSIGNED;
+        t = Parser_peek_ahead(p, ++i);
     }
+
+    BaseType base = TYPE_INT; // plain "unsigned" means unsigned int
+    bool has_base = true;
+    switch (t ? t->type : TOK_EOF) {
+    case TOK_KW_INT:
+        base = TYPE_INT;
+        break;
+    case TOK_KW_CHAR:
+        base = TYPE_CHAR;
+        break;
+    case TOK_KW_SHORT:
+        base = TYPE_SHORT;
+        break;
+    case TOK_KW_LONG:
+        base = TYPE_LONG;
+        break;
+    case TOK_KW_FLOAT:
+        base = TYPE_FLOAT;
+        break;
+    case TOK_KW_VOID:
+        base = TYPE_VOID;
+        break;
+    default:
+        has_base = false;
+        break;
+    }
+
+    if (has_base) {
+        i++;
+    } else if (!has_sign) {
+        return 0;
+    }
+
+    if (base == TYPE_SHORT || base == TYPE_LONG) { // "short int", "long int"
+        t = Parser_peek_ahead(p, i);
+        if (t && t->type == TOK_KW_INT) {
+            i++;
+        }
+    }
+
+    if (has_sign && (base == TYPE_FLOAT || base == TYPE_VOID)) {
+        return 0;
+    }
+
+    *out = (DataType){ .base = base, .is_unsigned = is_unsigned };
+    return i - n;
 }
 
-static bool ret_type_from_token(const TokenType type, RetType *rt)
+static bool parse_type(Parser *p, DataType *out)
 {
-    switch (type) {
-    case TOK_KW_INT:
-        *rt = RET_INT;
-        return true;
-
-    case TOK_KW_VOID:
-        *rt = RET_VOID;
-        return true;
-
-    default:
-        return false;
-    }
+    size_t len = scan_type(p, 0, out);
+    p->tok_pos += len;
+    return len > 0;
 }
 
 static bool int_from_token(const Token *t, int *out)
@@ -117,6 +157,34 @@ static bool int_from_token(const Token *t, int *out)
     return true;
 }
 
+static bool long_from_token(const Token *t, long *out)
+{
+    errno = 0;
+    char *end = NULL;
+    long v = strtol(t->lexeme, &end, 10);
+    if (errno == ERANGE || *end != '\0') {
+        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
+        return false;
+    }
+
+    *out = v;
+    return true;
+}
+
+static bool float_from_token(const Token *t, float *out)
+{
+    errno = 0;
+    char *end = NULL;
+    float v = strtof(t->lexeme, &end);
+    if (errno == ERANGE || end == t->lexeme || *end != '\0') {
+        fprintf(stderr, "[ %d:%d ] invalid float literal\n", t->line, t->col);
+        return false;
+    }
+
+    *out = v;
+    return true;
+}
+
 static ASTNode *ASTNode_parse_param(Parser *p)
 {
     if (!p) {
@@ -129,12 +197,11 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     }
 
     DataType type;
-    if (!data_type_from_token(tok->type, &type)) {
+    if (!parse_type(p, &type) || type.base == TYPE_VOID) {
         fprintf(stderr, "[ %d:%d ] expected a type in a parameter list\n",
                 tok->line, tok->col);
         return NULL;
     }
-    Parser_advance(p);
 
     const Token *tok_id = Parser_expect(p, TOK_IDENTIFIER);
     if (!tok_id) {
@@ -206,19 +273,15 @@ fail:
     return false;
 }
 
-static bool is_function_start(Parser *p)
+static bool is_function_start(const Parser *p)
 {
-    const Token *ty = Parser_peek_ahead(p, 0);
-    const Token *id = Parser_peek_ahead(p, 1);
-    const Token *lparen = Parser_peek_ahead(p, 2);
-    RetType unused;
+    DataType unused;
+    size_t len = scan_type(p, 0, &unused);
+    const Token *id = Parser_peek_ahead(p, len);
+    const Token *lparen = Parser_peek_ahead(p, len + 1);
 
-    if (!ty || !id || !lparen) {
-        return false;
-    }
-
-    return ret_type_from_token(ty->type, &unused) &&
-           id->type == TOK_IDENTIFIER && lparen->type == TOK_LPAREN;
+    return len > 0 && id && lparen && id->type == TOK_IDENTIFIER &&
+           lparen->type == TOK_LPAREN;
 }
 
 static ASTNode *ASTNode_parse_program(Parser *p)
@@ -285,17 +348,17 @@ static ASTNode *ASTNode_parse_function(Parser *p)
         return NULL;
     }
 
-    RetType ret_type;
     const Token *t = Parser_peek(p);
-
-    if (!t || !ret_type_from_token(t->type, &ret_type)) {
-        if (t) {
-            fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
-                    t->line, t->col);
-        }
+    if (!t) {
         return NULL;
     }
-    Parser_advance(p);
+
+    DataType ret_type;
+    if (!parse_type(p, &ret_type)) {
+        fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
+                t->line, t->col);
+        return NULL;
+    }
 
     const Token *id_tok = Parser_expect(p, TOK_IDENTIFIER);
     if (!id_tok) {
@@ -347,15 +410,16 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
     }
 
     const Token *kw = Parser_peek(p);
-    DataType type;
-    if (!kw || !data_type_from_token(kw->type, &type)) {
-        if (kw) {
-            fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
-                    kw->line, kw->col);
-        }
+    if (!kw) {
         return NULL;
     }
-    Parser_advance(p);
+
+    DataType type;
+    if (!parse_type(p, &type) || type.base == TYPE_VOID) {
+        fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
+                kw->line, kw->col);
+        return NULL;
+    }
 
     const Token *id = Parser_expect(p, TOK_IDENTIFIER);
     if (!id) {
@@ -446,7 +510,7 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     }
 }
 
-// TODO: add support for break; continue; and modulo operator %
+// TODO: add support for break; and continue;
 static ASTNode *ASTNode_parse_ifstmt(Parser *p)
 {
     if (!p) {
@@ -531,7 +595,7 @@ static ASTNode *ASTNode_parse_for_init(Parser *p)
     }
 
     DataType unused;
-    if (data_type_from_token(t->type, &unused)) {
+    if (scan_type(p, 0, &unused) > 0) {
         return ASTNode_parse_declaration(p);
     }
 
@@ -714,7 +778,7 @@ static ASTNode *ASTNode_parse_block(Parser *p)
         DataType unused;
         ASTNode *item = NULL;
 
-        if (data_type_from_token(t->type, &unused)) {
+        if (scan_type(p, 0, &unused) > 0) {
             item = ASTNode_parse_declaration(p);
         } else {
             item = ASTNode_parse_statement(p);
@@ -1075,8 +1139,8 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
     if (t->type == TOK_INTEGER) {
         Parser_advance(p);
 
-        int literal;
-        if (!int_from_token(t, &literal)) {
+        long lit;
+        if (!long_from_token(t, &lit)) {
             return NULL;
         }
 
@@ -1085,7 +1149,37 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
             return NULL;
         }
 
-        node->data.literal = literal;
+        node->data.i_lit = lit;
+        return node;
+    }
+
+    if (t->type == TOK_FLOAT) {
+        Parser_advance(p);
+
+        float lit;
+        if (!float_from_token(t, &lit)) {
+            return NULL;
+        }
+
+        ASTNode *node = ASTNode_new(p, NODE_FLOAT, t);
+        if (!node) {
+            return NULL;
+        }
+
+        node->data.f_lit = lit;
+        return node;
+    }
+
+    if (t->type == TOK_CHAR) {
+        Parser_advance(p);
+
+        ASTNode *node = ASTNode_new(p, NODE_CHAR, t);
+        if (!node) {
+            return NULL;
+        }
+
+        // works whether or not the lexeme keeps the quotes (no escapes yet)
+        node->data.c_lit = t->lexeme[0] == '\'' ? t->lexeme[1] : t->lexeme[0];
         return node;
     }
 
