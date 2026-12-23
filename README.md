@@ -1,6 +1,6 @@
 # parser
 
-A parser for a subset of C, written in C11. It takes the tokens produced by the [lexer](lexer/), builds an **Abstract Syntax Tree (AST)**
+A parser for a subset of C, written in C11. It takes the tokens produced by the [lexer](lexer/), builds an **Abstract Syntax Tree (AST)** and prints it.
 
 All AST nodes, child arrays and identifier strings live in an **arena allocator**, so the whole tree is released at once with `AST_deinit`.
 
@@ -27,11 +27,20 @@ Notation: `"x"` is a literal token, `[ x ]` is optional, `{ x }` repeats zero or
 ```ebnf
 program     = { function | declaration } ;
 
-function    = ( "int" | "void" ) ID "(" [ params ] ")" block ;
+function    = return_type ID "(" [ params ] ")" block ;
+return_type = datatype | "void" ;
+datatype    = [ sign ] "char"
+            | [ sign ] "short" [ "int" ]
+            | [ sign ] "int"
+            | [ sign ] "long" [ "int" ]
+            | sign
+            | "float"
+            | "double" ;
+sign        = "signed" | "unsigned" ;
 params      = "void" | param { "," param } ;
-param       = "int" ID [ "[" "]" ] ;
+param       = datatype ID [ "[" "]" ] ;
 
-declaration = "int" ID [ "=" expr | "[" INTEGER "]" ] ";" ;
+declaration = datatype ID [ "=" expr | "[" INTEGER "]" ] ";" ;
 
 block       = "{" { declaration | statement } "}" ;
 
@@ -57,7 +66,7 @@ assign_op   = "=" | "+=" | "-=" ;
 binary      = unary { binary_op unary } ;   (* see the precedence table *)
 unary       = "-" unary | primary [ "++" | "--" ] ;
 
-primary     = INTEGER
+primary     = INTEGER | FLOAT | CHAR
             | "(" expr ")"
             | ID [ "[" expr "]" | "(" [ args ] ")" ] ;
 args        = expr { "," expr } ;
@@ -67,15 +76,16 @@ The left side of an assignment, and the operand of `++` / `--`, must be a variab
 
 ## What is supported
 
-- **Types:** `int` for variables and parameters; `int` and `void` as return types
+- **Types:** `char`, `short`, `int`, `long`, `float` and `double`, with `signed` / `unsigned` on the integer types; `void` as a return type
 - **Top level:** functions and global variables
 - **Variables:** declarations, initializers and fixed-size arrays
 - **Control flow:** `if` / `else`, `for`, `while`, `do while`, `return`, blocks and empty statements
-- **Expressions:** integer literals, arithmetic, comparisons, assignment, unary minus, postfix `++` / `--`, array indexing and function calls
+- **Expressions:** integer, floating and character literals, arithmetic, comparisons, assignment, unary minus, postfix `++` / `--`, array indexing and function calls
 
 ### Not supported yet
 
-- Other data types (`char`, `float`, pointers, structs)
+- `long long`, `long double`, `_Bool`, pointers and structs
+- Escape sequences in character literals, such as `'\n'`
 - `break` and `continue`
 - Logical and bitwise operators
 - Prefix `++` / `--`, `*=`, `/=`
@@ -109,6 +119,8 @@ int main(int argc, char **argv)
     if (Parser_init(&p, src_path) != 0) {
         return 1;
     }
+
+    (void)token_arr_println(lexer_tokens(p.lexer));
 
     AST *ast = AST_parse(&p);
     Parser_deinit(&p);
@@ -182,23 +194,39 @@ Program  @1:1
 
 ## Build and run
 
-You need a C11 compiler with AddressSanitizer and UndefinedBehaviorSanitizer, and `make`.
+You need a C11 compiler and `make`.
 
 ```sh
-make                      # builds the lexer library and the parser
+make                      # optimized build, no sanitizers
 make run                  # parses source.c
 ./build/parser file.c     # parses another file
-make clean                # removes the parser's build directory
+make clean                # removes the parser and lexer build files
 ```
 
 The program prints the token list first, then the AST.
 
+### Debug build
+
+`DEBUG=1` builds the lexer and the parser with debug info and AddressSanitizer. The parser also gets UndefinedBehaviorSanitizer (your compiler needs to support them):
+
+```sh
+make clean
+make DEBUG=1
+./build/parser source.c
+```
+
+Or in one line: `make clean && make DEBUG=1 run`.
+
+**Always run `make clean` when switching between normal and debug builds.** `make` does not rebuild files just because the flags changed, and mixing both kinds can cause link errors.
+
 ## Project structure
 
 ```
-include/parser/   parser.h, ast.h
+include/parser/   public headers: parser.h, ast.h
 include/utils/    arena.h, genccontainer_vector.h
-src/              parser.c, ast.c, ast_print.c, arena.c
+src/parser/       parser.c, parser_internal.c/h, token_convert.c/h
+src/ast/          ast.c, ast_print.c
+src/utils/        arena.c
 lexer/            lexer sub-project (builds liblexer.a)
 app.c             entry point
 grammar.txt       grammar notes

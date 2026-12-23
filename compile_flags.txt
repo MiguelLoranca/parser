@@ -4,3 +4,4 @@
 -Wextra
 -Ilexer/include
 -Iinclude
+-Isrc
