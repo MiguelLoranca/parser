@@ -34,7 +34,6 @@ typedef enum {
     NODE_EMPTY,
 } NodeKind;
 
-// TODO: encode the precedence right next to the BINOP_EQ
 typedef enum {
     BINOP_EQ,
     BINOP_NOT_EQ,
