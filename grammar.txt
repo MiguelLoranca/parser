@@ -28,7 +28,7 @@ Notation { x } = zero or more
                 | <datatype> ID "[" INT_LITERAL "]" ";"
 
 <block>       ::= "{" { <declaration> | <statement> } "}"
-<statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt>
+<statement>   ::= <block> | <if> | <for> | <while> | <do-while> | <return> | <expr_stmt> | <break> | <continue>
 
 <if>          ::= "if" "(" <expr> ")" <statement> [ "else" <statement> ]
 <for>         ::= "for" "(" <for_init> [ <expr> ] ";" [ <expr> ] ")" <statement>
@@ -37,6 +37,9 @@ Notation { x } = zero or more
 <for_init>    ::= <declaration> | <expr_stmt>
 <expr_stmt>   ::= [ <expr> ] ";"
 <return>      ::= "return" [ <expr> ] ";"
+<break>       ::= "break" ";"
+<continue>    ::= "continue" ";"
+
 
 <expr>        ::= <binary> [ <assign_op> <expr> ]
 <binary>      ::= <unary> { <binary_op> <unary> }

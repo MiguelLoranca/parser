@@ -50,6 +50,8 @@ statement   = block
             | while_stmt
             | do_while
             | return_stmt
+            | break
+            | continue
             | expr_stmt ;
 
 if_stmt     = "if" "(" expr ")" statement [ "else" statement ] ;
@@ -57,6 +59,8 @@ for_stmt    = "for" "(" for_init [ expr ] ";" [ expr ] ")" statement ;
 for_init    = declaration | expr_stmt ;
 while_stmt  = "while" "(" expr ")" statement ;
 do_while    = "do" statement "while" "(" expr ")" ";" ;
+break       = "break" ";"
+continue    = "continue" ";"
 return_stmt = "return" [ expr ] ";" ;
 expr_stmt   = [ expr ] ";" ;
 

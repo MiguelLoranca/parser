@@ -29,6 +29,8 @@ typedef enum {
     NODE_PARAM,
     NODE_FUNCTION,
     NODE_PROGRAM,
+    NODE_BREAK,
+    NODE_CONTINUE,
     NODE_EMPTY,
 } NodeKind;
 
