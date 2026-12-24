@@ -23,6 +23,8 @@ static ASTNode *ASTNode_parse_ifstmt(Parser *p);
 static ASTNode *ASTNode_parse_for(Parser *p);
 static ASTNode *ASTNode_parse_while(Parser *p);
 static ASTNode *ASTNode_parse_do_while(Parser *p);
+static ASTNode *ASTNode_parse_loop_body(Parser *p);
+static ASTNode *ASTNode_parse_jump(Parser *p, NodeKind kind);
 static ASTNode *ASTNode_parse_expr_stmt(Parser *p);
 static ASTNode *ASTNode_parse_return(Parser *p);
 
@@ -370,12 +372,46 @@ static ASTNode *ASTNode_parse_statement(Parser *p)
     case TOK_KW_DO:
         return ASTNode_parse_do_while(p);
 
+    case TOK_KW_BREAK:
+        return ASTNode_parse_jump(p, NODE_BREAK);
+
+    case TOK_KW_CONTINUE:
+        return ASTNode_parse_jump(p, NODE_CONTINUE);
+
     default:
         return ASTNode_parse_expr_stmt(p);
     }
 }
 
-// TODO: add support for break; and continue;
+static ASTNode *ASTNode_parse_loop_body(Parser *p)
+{
+    p->loop_depth++;
+    ASTNode *body = ASTNode_parse_statement(p);
+    p->loop_depth--;
+
+    return body;
+}
+
+static ASTNode *ASTNode_parse_jump(Parser *p, NodeKind kind)
+{
+    const Token *kw = Parser_advance(p);
+    if (!kw) {
+        return NULL;
+    }
+
+    if (p->loop_depth == 0) {
+        fprintf(stderr, "[ %d:%d ] %s outside of a loop\n", kw->line, kw->col,
+                kind == NODE_BREAK ? "break" : "continue");
+        return NULL;
+    }
+
+    if (!Parser_expect(p, TOK_SEMICOLON)) {
+        return NULL;
+    }
+
+    return ASTNode_new(p, kind, kw);
+}
+
 static ASTNode *ASTNode_parse_ifstmt(Parser *p)
 {
     if (!p) {
@@ -508,7 +544,7 @@ static ASTNode *ASTNode_parse_for(Parser *p)
         return NULL;
     }
 
-    ASTNode *body = ASTNode_parse_statement(p);
+    ASTNode *body = ASTNode_parse_loop_body(p);
     if (!body) {
         return NULL;
     }
@@ -550,7 +586,7 @@ static ASTNode *ASTNode_parse_while(Parser *p)
         return NULL;
     }
 
-    ASTNode *body = ASTNode_parse_statement(p);
+    ASTNode *body = ASTNode_parse_loop_body(p);
     if (!body) {
         return NULL;
     }
@@ -577,7 +613,7 @@ static ASTNode *ASTNode_parse_do_while(Parser *p)
         return NULL;
     }
 
-    ASTNode *body = ASTNode_parse_statement(p);
+    ASTNode *body = ASTNode_parse_loop_body(p);
     if (!body) {
         return NULL;
     }
@@ -1066,6 +1102,7 @@ AST *AST_parse(Parser *p)
 
     // saving a reference to the arena in the ast
     p->a = &ast->ast_arena;
+    p->loop_depth = 0;
 
     ast->root = ASTNode_parse_program(p);
     if (!ast->root) {

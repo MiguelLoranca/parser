@@ -1,16 +1,39 @@
-int total = 0;
-
-int sum(int n)
+int main(void)
 {
-    for (int i = 0; i < n; i++) {
-        total += i;
+    for (int i = 0; i < 10; i++) {
+        if (i % 2 == 0) {
+            i += 2;
+        } else {
+            continue;
+        }
+
+        if (i == 3) {
+            break;
+        }
+    }
+    int i;
+    while (1) {
+        if (i % 2 == 0) {
+            i += 2;
+        } else {
+            continue;
+        }
+
+        if (i == 3) {
+            break;
+        }
     }
 
-    char letter = 'e';
-    float pi = 3.14;
-    unsigned short int age = 8;
+    do {
+        if (i % 2 == 0) {
+            i += 2;
+        } else {
+            continue;
+        }
 
-    double e = 3.33;
-
-    return total;
+        if (i == 3) {
+            break;
+        }
+    } while (1);
+    return 0;
 }

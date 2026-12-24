@@ -143,6 +143,12 @@ static void print_header(const ASTNode *n, FILE *out)
         print_type(n->data.fn.ret_type, out);
         fprintf(out, " %s)", n->data.fn.id);
         break;
+    case NODE_BREAK:
+        fputs("Break", out);
+        break;
+    case NODE_CONTINUE:
+        fputs("Continue", out);
+        break;
     case NODE_PROGRAM:
         fputs("Program", out);
         break;
@@ -157,6 +163,10 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
     case NODE_FLOAT:
     case NODE_CHAR:
     case NODE_ID:
+    case NODE_PARAM:
+    case NODE_BREAK:
+    case NODE_CONTINUE:
+    case NODE_EMPTY:
         break;
 
     case NODE_UNARY:
@@ -236,8 +246,6 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
         print_node(s->cond, "cond", out, prefix, true);
         break;
     }
-    case NODE_PARAM:
-        break;
     case NODE_FUNCTION:
         for (size_t i = 0; i < n->data.fn.n_params; i++) {
             char label[32];
@@ -251,8 +259,6 @@ static void print_children(const ASTNode *n, FILE *out, const char *prefix)
             print_node(n->data.program.items[i], NULL, out, prefix,
                        i == n->data.program.n_items - 1);
         }
-        break;
-    case NODE_EMPTY:
         break;
     }
 }

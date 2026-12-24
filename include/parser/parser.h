@@ -13,6 +13,7 @@ typedef struct {
     Lexer *lexer;
     const TokenArr *tokens;
     size_t tok_pos;
+    size_t loop_depth;
 
     // pointer to the same arena as the AST.
     // Points to ast->arena
