@@ -196,32 +196,55 @@ Program  @1:1
             └── Id(total)  @8:12
 ```
 
-## Build and run
+## Installation
 
-You need a C11 compiler and `make`.
+### Requirements
+
+- `git`
+- `make`
+- A C compiler with C11 support, such as GCC or Clang, available as `cc`
+
+### Clone and build
 
 ```sh
-make                      # optimized build, no sanitizers
-make run                  # parses source.c
+git clone <parser-url> parser
+cd parser
+make
+```
+
+This builds the lexer library (`lexer/build/liblexer.a`) and then the parser (`build/parser`). There is no system-wide install step; the program runs from the project folder.
+
+## Usage from the command line
+
+```sh
+make run                  # builds if needed, then parses source.c
 ./build/parser file.c     # parses another file
-make clean                # removes the parser and lexer build files
 ```
 
 The program prints the token list first, then the AST.
 
-### Debug build
-
-`DEBUG=1` builds the lexer and the parser with debug info and AddressSanitizer. The parser also gets UndefinedBehaviorSanitizer (your compiler needs to support them):
+## Tests
 
 ```sh
-make clean
-make DEBUG=1
-./build/parser source.c
+make tests
 ```
 
-Or in one line: `make clean && make DEBUG=1 run`.
+## Debug build
 
-**Always run `make clean` when switching between normal and debug builds.** `make` does not rebuild files just because the flags changed, and mixing both kinds can cause link errors.
+`DEBUG=1` builds with debug info, AddressSanitizer and UndefinedBehaviorSanitizer (your compiler needs to support them):
+
+```sh
+make clean && make DEBUG=1 run
+make clean && make DEBUG=1 tests
+```
+
+Run `make clean` when switching between normal and debug builds, because `make` does not rebuild files just because the flags changed.
+
+## Cleaning
+
+```sh
+make clean                # removes the parser and lexer build files
+```
 
 ## Project structure
 
