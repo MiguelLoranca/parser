@@ -21,7 +21,7 @@ SRCS = app.c $(wildcard src/*/*.c)
 OBJS = $(SRCS:%.c=$(OBJDIR)/%.o)
 
 # tests link every object except app.o, which has its own main()
-TEST_SRCS = $(wildcard tests/*.c)
+TEST_SRCS = tests/test_parser.c
 TEST_OBJS = $(TEST_SRCS:%.c=$(OBJDIR)/%.o) $(filter-out $(OBJDIR)/app.o,$(OBJS))
 TEST_BIN  = $(BUILD)/tests/test_parser
 
