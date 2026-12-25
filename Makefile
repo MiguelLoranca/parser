@@ -19,12 +19,22 @@ LEXERLIB = $(LEXER)/build/liblexer.a
 
 SRCS = app.c $(wildcard src/*/*.c)
 OBJS = $(SRCS:%.c=$(OBJDIR)/%.o)
-DEPS = $(OBJS:.o=.d)
+
+# tests link every object except app.o, which has its own main()
+TEST_SRCS = tests/test_parser.c
+TEST_OBJS = $(TEST_SRCS:%.c=$(OBJDIR)/%.o) $(filter-out $(OBJDIR)/app.o,$(OBJS))
+TEST_BIN  = $(BUILD)/tests/test_parser
+
+DEPS = $(OBJS:.o=.d) $(TEST_SRCS:%.c=$(OBJDIR)/%.d)
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS) $(LEXERLIB)
 	$(CC) $(LDFLAGS) $(OBJS) $(LEXERLIB) -o $@
+
+$(TEST_BIN): $(TEST_OBJS) $(LEXERLIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) $(TEST_OBJS) $(LEXERLIB) -o $@
 
 $(OBJDIR)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -38,10 +48,14 @@ FORCE:
 run: $(TARGET)
 	./$(TARGET)
 
+# make clean && make DEBUG=1 tests
+tests: $(TEST_BIN)
+	./$(TEST_BIN)
+
 clean:
 	rm -rf $(BUILD)
 	$(MAKE) -C $(LEXER) clean
 
 -include $(DEPS)
 
-.PHONY: all run clean FORCE
+.PHONY: all run tests clean FORCE
