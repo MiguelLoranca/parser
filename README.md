@@ -207,7 +207,7 @@ Program  @1:1
 ### Clone and build
 
 ```sh
-git clone <parser-url> parser
+git clone https://github.com/MiguelLoranca/parser
 cd parser
 make
 ```
