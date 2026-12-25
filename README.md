@@ -4,6 +4,56 @@ A parser for a subset of C, written in C11. It takes the tokens produced by the 
 
 All AST nodes, child arrays and identifier strings live in an **arena allocator**, so the whole tree is released at once with `AST_deinit`.
 
+## Installation
+
+### Requirements
+
+- `git`
+- `make`
+- A C compiler with C11 support, such as GCC or Clang, available as `cc` (the lexer also calls `gcc` by name)
+
+### Clone and build
+
+```sh
+git clone https://github.com/MiguelLoranca/parser.git
+cd parser
+make
+```
+
+This builds the lexer library (`lexer/build/liblexer.a`) and then the parser (`build/parser`). There is no system-wide install step; the program runs from the project folder.
+
+## Running the parser
+
+```sh
+make run                  # builds if needed, then parses source.c
+./build/parser file.c     # parses another file
+```
+
+The program prints the token list first, then the AST.
+
+### Tests
+
+```sh
+make tests
+```
+
+### Debug build
+
+`DEBUG=1` builds with debug info and AddressSanitizer, and the parser also gets UndefinedBehaviorSanitizer (your compiler needs to support them):
+
+```sh
+make clean && make DEBUG=1 run
+make clean && make DEBUG=1 tests
+```
+
+Run `make clean` when switching between normal and debug builds, because `make` does not rebuild files just because the flags changed.
+
+### Cleaning
+
+```sh
+make clean                # removes the parser and lexer build files
+```
+
 ## How it works
 
 - **Top-down, recursive descent:** there is roughly one function per grammar rule, starting at the program and working down to the tokens.
@@ -59,8 +109,8 @@ for_stmt    = "for" "(" for_init [ expr ] ";" [ expr ] ")" statement ;
 for_init    = declaration | expr_stmt ;
 while_stmt  = "while" "(" expr ")" statement ;
 do_while    = "do" statement "while" "(" expr ")" ";" ;
-break       = "break" ";"
-continue    = "continue" ";"
+break       = "break" ";" ;
+continue    = "continue" ";" ;
 return_stmt = "return" [ expr ] ";" ;
 expr_stmt   = [ expr ] ";" ;
 
@@ -83,14 +133,13 @@ The left side of an assignment, and the operand of `++` / `--`, must be a variab
 - **Types:** `char`, `short`, `int`, `long`, `float` and `double`, with `signed` / `unsigned` on the integer types; `void` as a return type
 - **Top level:** functions and global variables
 - **Variables:** declarations, initializers and fixed-size arrays
-- **Control flow:** `if` / `else`, `for`, `while`, `do while`, `return`, blocks and empty statements
+- **Control flow:** `if` / `else`, `for`, `while`, `do while`, `break` and `continue` (inside loops), `return`, blocks and empty statements
 - **Expressions:** integer, floating and character literals, arithmetic, comparisons, assignment, unary minus, postfix `++` / `--`, array indexing and function calls
 
 ### Not supported yet
 
 - `long long`, `long double`, `_Bool`, pointers and structs
 - Escape sequences in character literals, such as `'\n'`
-- `break` and `continue`
 - Logical and bitwise operators
 - Prefix `++` / `--`, `*=`, `/=`
 - Array initializers and several variables in one declaration
@@ -99,7 +148,7 @@ The left side of an assignment, and the operand of `++` / `--`, must be a variab
 
 Array parameters such as `int a[]` are accepted, but the AST does not record that they are arrays.
 
-## Usage
+## Using the API
 
 `app.c` shows the whole flow: it initializes the parser (which runs the lexer), prints the tokens, builds the AST, prints it and frees it. The parser can be released before the AST is used, because the tree keeps its own copies of the strings in its arena.
 
@@ -196,56 +245,6 @@ Program  @1:1
             └── Id(total)  @8:12
 ```
 
-## Installation
-
-### Requirements
-
-- `git`
-- `make`
-- A C compiler with C11 support, such as GCC or Clang, available as `cc`
-
-### Clone and build
-
-```sh
-git clone https://github.com/MiguelLoranca/parser
-cd parser
-make
-```
-
-This builds the lexer library (`lexer/build/liblexer.a`) and then the parser (`build/parser`). There is no system-wide install step; the program runs from the project folder.
-
-## Usage from the command line
-
-```sh
-make run                  # builds if needed, then parses source.c
-./build/parser file.c     # parses another file
-```
-
-The program prints the token list first, then the AST.
-
-## Tests
-
-```sh
-make tests
-```
-
-## Debug build
-
-`DEBUG=1` builds with debug info, AddressSanitizer and UndefinedBehaviorSanitizer (your compiler needs to support them):
-
-```sh
-make clean && make DEBUG=1 run
-make clean && make DEBUG=1 tests
-```
-
-Run `make clean` when switching between normal and debug builds, because `make` does not rebuild files just because the flags changed.
-
-## Cleaning
-
-```sh
-make clean                # removes the parser and lexer build files
-```
-
 ## Project structure
 
 ```
@@ -255,6 +254,7 @@ src/parser/       parser.c, parser_internal.c/h, token_convert.c/h
 src/ast/          ast.c, ast_print.c
 src/utils/        arena.c
 lexer/            lexer sub-project (builds liblexer.a)
+tests/            parser tests
 app.c             entry point
 grammar.txt       grammar notes
-```
+`````
