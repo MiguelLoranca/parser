@@ -1,9 +1,9 @@
+int fn(int a[], int n)
+{
+    return a[0];
+}
+
 int main(void)
 {
-    int i;
-    for (i = 0; i < 10; i++) {
-        if (i % 2 == 0) {
-            i += 2;
-        }
-    }
+    return 0;
 }

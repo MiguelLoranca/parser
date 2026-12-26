@@ -183,10 +183,9 @@ typedef struct {
 
 /** @brief Function parameter. */
 typedef struct {
-    // TODO: add a field to check if an argument is an array
-    // bool is_arr;
     DataType type; /**< Parameter type. */
     char *id;      /**< Parameter name. */
+    bool is_arr;   /**< Paramter whether a param is an array or not >*/
 } Param;
 
 /** @brief Function definition. */

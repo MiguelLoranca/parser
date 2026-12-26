@@ -136,7 +136,8 @@ static void print_header(const ASTNode *n, FILE *out)
     case NODE_PARAM:
         fputs("Param(", out);
         print_type(n->data.param.type, out);
-        fprintf(out, " %s)", n->data.param.id);
+        fprintf(out, " %s%s)", n->data.param.id,
+                n->data.param.is_arr ? "[]" : "");
         break;
     case NODE_FUNCTION:
         fputs("Function(", out);

@@ -75,14 +75,13 @@ static ASTNode *ASTNode_parse_param(Parser *p)
         return NULL;
     }
 
-    if (Parser_check(p, TOK_LBRACKET)) {
-        if (!Parser_expect(p, TOK_LBRACKET)) {
-            return NULL;
-        }
-
+    bool is_arr = false;
+    if (Parser_match(p, TOK_LBRACKET)) {
         if (!Parser_expect(p, TOK_RBRACKET)) {
             return NULL;
         }
+
+        is_arr = true;
     }
 
     ASTNode *node = ASTNode_new(p, NODE_PARAM, tok);
@@ -91,6 +90,7 @@ static ASTNode *ASTNode_parse_param(Parser *p)
     }
 
     node->data.param.type = type;
+    node->data.param.is_arr = is_arr;
     node->data.param.id = arena_strdup(p->a, tok_id->lexeme);
     if (!node->data.param.id) {
         return NULL;
