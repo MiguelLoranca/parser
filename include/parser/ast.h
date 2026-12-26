@@ -187,6 +187,7 @@ typedef struct {
     // bool is_arr;
     DataType type; /**< Parameter type. */
     char *id;      /**< Parameter name. */
+    bool is_arr;
 } Param;
 
 /** @brief Function definition. */
